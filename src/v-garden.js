@@ -8,7 +8,6 @@ let C, showAll = false;
 
 const dateOf = k => new Date(k + 'T00:00:00');
 const fmtDate = (d, o) => d.toLocaleDateString(C.L === 'ar' ? 'ar-EG' : undefined, o);
-const days = n => n === 1 ? t('day1', C.L) : t('days', C.L, { n });
 
 export function init(ctx) {
   C = ctx;
@@ -48,8 +47,9 @@ export function paint(ctx) {
 
   $('tTotal').textContent = all.n; $('tTotalU').textContent = fmtSpent(all.ms, L) + ' ' + t('focused', L);
   $('tGold').textContent = goldenCount(STATS);
-  $('tStreak').textContent = sk.cur; $('tStreakU').textContent = sk.cur && !sk.todayMet ? t('gKeep', L) : days(sk.cur);
-  $('tBest').textContent = sk.best; $('tBestU').textContent = days(sk.best);
+  // The big number is the count of days; the line under it says what to do or what it means.
+  $('tStreak').textContent = sk.cur; $('tStreakU').textContent = !sk.cur ? t('gStart', L) : sk.todayMet ? t('gMetToday', L) : t('gKeep', L);
+  $('tBest').textContent = sk.best; $('tBestU').textContent = sk.best ? t('gRecord', L) : t('gStart', L);
 
   // Today
   const left = Math.max(0, S.goal - te.n);
@@ -66,6 +66,7 @@ export function paint(ctx) {
   const goldAt = te.golden ? (te.goal || S.goal) - 1 : S.goal - 1;
   for (let i = 0; i < slots; i++) {
     const cv = document.createElement('canvas'), gg = prep(cv, sz, sz);
+    cv.setAttribute('aria-hidden', 'true');
     if (i < te.n) drawSprite(gg, i === goldAt && te.golden ? GOLDEN : TOMATO, 0, 0, px);
     else drawSprite(gg, i === goldAt ? GOLDEN : TOMATO, 0, 0, px, true);
     if (i === goldAt && !te.golden) cv.title = t('gGoldTip', L);
@@ -114,7 +115,7 @@ function paintRows() {
   const keys = allKeys.slice(0, showAll ? 365 : 10);
   const rows = $('rows');
   if (!keys.length) {
-    rows.innerHTML = `<div class="emptybox"><canvas id="sprout"></canvas><b>${esc(t('gEmptyT', L))}</b><span>${esc(t('gEmptyB', L))}</span></div>`;
+    rows.innerHTML = `<div class="emptybox"><canvas id="sprout" aria-hidden="true"></canvas><b>${esc(t('gEmptyT', L))}</b><span>${esc(t('gEmptyB', L))}</span></div>`;
     drawSprite(prep($('sprout'), 72, 72), TOMATO, 0, 0, 3, true);
     return;
   }
@@ -126,7 +127,7 @@ function paintRows() {
     row.className = 'dayrow';
     const tasks = Object.entries(e.tasks || {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
     row.innerHTML = `<span class="d">${esc(k === todayKey() ? t('today', L) : fmtDate(d, { weekday: 'long' }))}<small>${esc(fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric' }))}</small></span>`
-      + `<span class="row2"><canvas></canvas>${e.n > max ? `<span class="more">+${e.n - max}</span>` : ''}</span>`
+      + `<span class="row2" aria-hidden="true"><canvas></canvas>${e.n > max ? `<span class="more">+${e.n - max}</span>` : ''}</span>`
       + `<span class="n"><b>${esc(fmtPomos(e.n, L))}</b> · ${esc(fmtSpent(e.ms, L))}</span>`
       + (tasks.length ? `<span class="tasks" title="${esc(t('gTasks', L))}">${tasks.map(([n, c]) => `<span dir="auto">${esc(n)}${c > 1 ? `<b>×${c}</b>` : ''}</span>`).join('')}</span>` : '');
     drawRow(row.querySelector('canvas'), e, 1, max);

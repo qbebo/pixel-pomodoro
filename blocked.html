@@ -29,7 +29,7 @@ h1{font-family:var(--display);font-size:clamp(26px,4vw,36px);letter-spacing:-.02
   <span class="pill"><i class="led on" id="led"></i><span id="tag"></span></span>
 
   <div id="lockedView">
-    <div class="mark">“</div>
+    <div class="mark" aria-hidden="true">“</div>
     <blockquote id="bq"><p id="q"></p><footer id="a"></footer></blockquote>
   </div>
   <div id="openView" hidden>
@@ -37,8 +37,8 @@ h1{font-family:var(--display);font-size:clamp(26px,4vw,36px);letter-spacing:-.02
   </div>
 
   <div class="mini" id="mini">
-    <canvas id="art"></canvas>
-    <div class="tx"><canvas id="time"></canvas><span id="left"></span></div>
+    <canvas id="art" aria-hidden="true"></canvas>
+    <div class="tx"><canvas id="time" role="timer" aria-live="off"></canvas><span id="left"></span></div>
   </div>
 
   <div class="actions">

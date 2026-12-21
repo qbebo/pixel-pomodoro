@@ -51,6 +51,7 @@ function frame() {
     drawArt($('art'), ST.phase === 'focus' ? TOMATO : CUP, progress(ST, S, now), ST.duration || phaseDuration(ST.phase, S), { cell: 4 });
     const txt = fmtClock(timeLeft(ST, S, now));
     if (txt !== lastDigits) {
+      $('time').setAttribute('aria-label', txt);
       drawDigits($('time'), txt, '#F8F1E9', 4);
       lastDigits = txt;
       document.title = stillBlocked() ? txt + ' · ' + t('appName', L) : site;

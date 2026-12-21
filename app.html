@@ -31,10 +31,10 @@
         <button data-p="long" data-i18n="long"></button>
       </nav>
 
-      <div class="stage" id="stage"><canvas id="art"></canvas></div>
+      <div class="stage" id="stage"><canvas id="art" aria-hidden="true"></canvas></div>
 
       <div class="clock">
-        <canvas id="time" role="timer" aria-live="off"></canvas>
+        <canvas id="time" role="timer" aria-live="off" aria-label="25:00"></canvas>
         <div class="label"><i class="led" id="led"></i><span id="label"></span><span class="dots" id="dots"></span></div>
       </div>
 
@@ -53,7 +53,7 @@
       <div class="foot">
         <button class="goalrow" id="toGarden" data-i18n-title="openGarden">
           <span class="gl"><b id="todayN"></b><span id="todayT"></span></span>
-          <span class="streak" id="streak"><canvas id="flame"></canvas><span id="streakN"></span></span>
+          <span class="streak" id="streak"><canvas id="flame" aria-hidden="true"></canvas><span id="streakN"></span></span>
         </button>
         <div class="gbar" id="gbar"></div>
         <div class="blk"><i class="led" id="blkLed"></i><span id="blk"></span><button class="chip add" id="blockThis" hidden></button></div>
@@ -65,10 +65,10 @@
     <section class="view" id="vGarden" role="tabpanel" data-v="garden" hidden>
       <div class="hero"><div><h1 data-i18n="gTitle"></h1><p data-i18n="gSub"></p></div></div>
       <div class="tiles">
-        <div class="tile"><span class="k"><canvas id="icT"></canvas><span data-i18n="gTotal"></span></span><b id="tTotal"></b><span class="u" id="tTotalU"></span></div>
-        <div class="tile gold"><span class="k"><canvas id="icG"></canvas><span data-i18n="gGolden"></span></span><b id="tGold"></b><span class="u" data-i18n="gGoldenU"></span></div>
-        <div class="tile"><span class="k"><canvas id="icF"></canvas><span data-i18n="gStreak"></span></span><b id="tStreak"></b><span class="u" id="tStreakU"></span></div>
-        <div class="tile"><span class="k"><canvas id="icB"></canvas><span data-i18n="gBest"></span></span><b id="tBest"></b><span class="u" id="tBestU"></span></div>
+        <div class="tile"><span class="k"><canvas id="icT" aria-hidden="true"></canvas><span data-i18n="gTotal"></span></span><b id="tTotal"></b><span class="u" id="tTotalU"></span></div>
+        <div class="tile gold"><span class="k"><canvas id="icG" aria-hidden="true"></canvas><span data-i18n="gGolden"></span></span><b id="tGold"></b><span class="u" data-i18n="gGoldenU"></span></div>
+        <div class="tile"><span class="k"><canvas id="icF" aria-hidden="true"></canvas><span data-i18n="gStreak"></span></span><b id="tStreak"></b><span class="u" id="tStreakU"></span></div>
+        <div class="tile"><span class="k"><canvas id="icB" aria-hidden="true"></canvas><span data-i18n="gBest"></span></span><b id="tBest"></b><span class="u" id="tBestU"></span></div>
       </div>
       <section class="card">
         <div class="head"><h2 data-i18n="gToday"></h2><small id="goalNote"></small></div>
@@ -90,13 +90,13 @@
     <section class="view" id="vBack" role="tabpanel" data-v="back" hidden>
       <div class="wake">
         <div class="ring">
-          <span class="zz"><i>Z</i><i>z</i><i>z</i></span>
+          <span class="zz" aria-hidden="true"><i>Z</i><i>z</i><i>z</i></span>
           <span class="bang">!</span>
-          <canvas id="wakeArt"></canvas>
+          <canvas id="wakeArt" aria-hidden="true"></canvas>
         </div>
         <h1 data-i18n="wTitle"></h1>
         <p class="line" id="wakeLine" dir="auto"></p>
-        <div class="away"><span data-i18n="wAway"></span><canvas id="awayTime"></canvas></div>
+        <div class="away"><span data-i18n="wAway"></span><canvas id="awayTime" role="timer" aria-live="off"></canvas></div>
         <div class="wgoal"><div class="gbar big" id="wGbar"></div><span id="wGoal"></span><b id="wRisk" hidden></b></div>
         <p class="wfocus" id="wFocusOn" data-i18n="wFocusOn" hidden></p>
         <button class="primary" id="imBack"></button>
@@ -157,7 +157,7 @@
             <span class="pair"><select class="field sel" id="phoneEvery" data-n="phoneEvery" aria-labelledby="againLbl"></select><select class="field sel" id="phoneMax" data-n="phoneMax" aria-labelledby="againLbl"></select></span></div>
           <details class="server" id="serverBox"><summary data-i18n="pServer"></summary>
             <p class="hint" data-i18n="pServerHint"></p>
-            <form class="addrow" id="serverForm" novalidate><input class="field" id="serverIn" dir="ltr" spellcheck="false" autocomplete="off" maxlength="200" placeholder="https://ntfy.sh"><button class="btn solid" data-i18n="save"></button></form>
+            <form class="addrow" id="serverForm" novalidate><input class="field" id="serverIn" data-i18n-label="pServer" dir="ltr" spellcheck="false" autocomplete="off" maxlength="200" placeholder="https://ntfy.sh"><button class="btn solid" data-i18n="save"></button></form>
             <p class="msg" id="serverMsg" role="status" hidden></p>
           </details>
         </div>

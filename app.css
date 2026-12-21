@@ -6,7 +6,7 @@ body{width:380px;height:600px;overflow:hidden}
 .top .in{display:flex;align-items:center;gap:8px}
 .top .name{display:none;font-family:var(--display);font-size:17px;letter-spacing:-.01em;white-space:nowrap}
 .tabs{flex:1;display:flex;gap:2px;padding:3px;border-radius:13px;background:var(--card);border:1px solid var(--line)}
-.tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 8px;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--dim);transition:color .2s,background .2s;white-space:nowrap}
+.tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 8px;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--muted);transition:color .2s,background .2s;white-space:nowrap}
 .tabs button .i{width:15px;height:15px}
 .tabs button:hover{color:var(--text)}
 .tabs button[aria-selected=true]{color:var(--text);background:rgba(255,238,224,.1);box-shadow:inset 0 0 0 1px var(--line2)}
@@ -97,10 +97,10 @@ body.full .tile b{font-size:38px}
 .info .sub{color:var(--muted);font-size:13px}
 .basket{display:flex;flex-wrap:wrap;gap:4px;min-height:40px;align-items:flex-end;margin-top:14px}
 .cal{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
-.cal .days{display:grid;grid-template-rows:repeat(7,16px);gap:4px;font-size:10.5px;color:var(--dim);padding-top:20px;flex:none}
+.cal .days{display:grid;grid-template-rows:repeat(7,16px);gap:4px;font-size:11px;color:var(--dim);padding-top:20px;flex:none}
 .cal .days span{line-height:16px}
 .weeks{display:grid;grid-auto-flow:column;grid-template-rows:16px repeat(7,16px);gap:4px}
-.weeks .mo{font-size:10.5px;color:var(--dim);white-space:nowrap;line-height:15px}
+.weeks .mo{font-size:11px;color:var(--dim);white-space:nowrap;line-height:15px}
 .c{width:16px;height:16px;border-radius:4px;background:rgba(255,238,224,.06)}
 body.full .cal .days{grid-template-rows:repeat(7,18px);gap:5px;padding-top:23px;font-size:11px}
 body.full .cal .days span{line-height:18px}
@@ -160,7 +160,7 @@ label.row.off{cursor:not-allowed}
 .field.sel{width:190px;flex:none}
 .times{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:12px 0 4px}
 body.full .times{grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
-.time{min-width:0;padding:12px 10px 10px;border-radius:16px;background:rgba(0,0,0,.2);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.time{min-width:0;padding:12px 10px 10px;border-radius:16px;background:rgba(0,0,0,.22);display:flex;flex-direction:column;gap:6px}
 .time .k{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .step{display:flex;align-items:center;justify-content:space-between;gap:2px}
 .step button{width:28px;height:28px;flex:none;border-radius:9px;background:var(--card2);border:1px solid var(--line);font-size:16px;line-height:1;color:var(--muted);transition:.15s}
@@ -170,7 +170,7 @@ body.full .times{grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10
 .step input{width:100%;min-width:0;text-align:center;background:none;border:0;border-radius:8px;outline:none;font-family:var(--display);font-weight:700;font-size:24px;font-variant-numeric:tabular-nums;color:var(--c,var(--text))}
 .step input:focus{background:rgba(255,255,255,.05)}
 .time .u{font-size:11.5px;color:var(--dim);text-align:center}
-.time.focus{border-color:color-mix(in srgb,var(--tomato) 35%,transparent);--c:var(--tomato)}
+.time.focus{--c:var(--tomato)}
 .time.brk{--c:var(--mint)}
 .time.gold{--c:var(--gold)}
 .applyNote{font-size:12.5px;color:var(--gold);margin:6px 0 2px}
@@ -189,14 +189,15 @@ body.full .times{grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10
 .msg.err{color:var(--tomato)}
 .msg.info{color:var(--muted)}
 .sublbl{font-size:12px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-top:18px}
-[dir=rtl] .sublbl{letter-spacing:0}
 section.card .note{font-size:12.5px;color:var(--dim);margin-top:12px}
 .lock{display:flex;gap:10px;align-items:center;padding:10px 12px;margin:6px 0 4px;border-radius:12px;font-size:13px;color:var(--gold);background:rgba(255,194,102,.07);border:1px solid rgba(255,194,102,.2)}
 .range{display:flex;align-items:center;gap:12px}
-input[type=range]{appearance:none;width:150px;height:6px;border-radius:99px;background:linear-gradient(to right,var(--acc) var(--v,60%),rgba(255,238,224,.12) var(--v,60%));outline:none;cursor:pointer}
-[dir=rtl] input[type=range]{background:linear-gradient(to left,var(--acc) var(--v,60%),rgba(255,238,224,.12) var(--v,60%))}
-input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;background:#F8F1E9;box-shadow:0 2px 8px rgba(0,0,0,.5)}
-input[type=range]:focus-visible{outline:2px solid var(--text);outline-offset:6px}
+/* The visible track is 6px, but the control is 28px tall so it is easy to grab. */
+input[type=range]{appearance:none;width:150px;height:28px;background:none;outline:none;cursor:pointer;border-radius:8px}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(to right,var(--acc) var(--v,60%),rgba(255,238,224,.12) var(--v,60%))}
+[dir=rtl] input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to left,var(--acc) var(--v,60%),rgba(255,238,224,.12) var(--v,60%))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:#F8F1E9;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+input[type=range]:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 input[type=range]:disabled{cursor:not-allowed}
 .quotes{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .qi{display:flex;gap:12px;align-items:flex-start;padding:12px 8px 12px 14px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
@@ -312,3 +313,5 @@ section.card .note.top{margin-top:6px}
   body.full .dayrow .n{order:2}body.full .dayrow .row2{order:3}body.full .dayrow .tasks{order:4}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* a second hint under a setting starts on its own line */
+#overlayAsk{display:block;margin-top:6px}

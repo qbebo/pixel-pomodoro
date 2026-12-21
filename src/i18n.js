@@ -35,13 +35,13 @@ const STR = {
     sMyQuotes: 'Your own quotes', sQuotePh: 'Write a quote that keeps you going', sAuthorPh: 'Who said it (optional)',
     sStats: 'Your progress', statToday: 'Today', statWeek: 'Last 7 days', statAll: 'All time', focused: 'focused',
     sGeneral: 'General', sLang: 'Language', langAuto: 'Automatic',
-    sResetStats: 'Clear progress', sResetAll: 'Reset all settings', confirmStats: 'Clear all your progress? This cannot be undone.', confirmAll: 'Every setting goes back to its default. Your own quotes, your messages, your language and your phone topic stay.',
+    sResetStats: 'Clear progress', sResetAll: 'Reset all settings', confirmStats: 'Clear all your progress? This cannot be undone.', confirmAll: 'Every setting goes back to its default. Your own quotes, your messages, your language and your phone topic and server stay.',
     saved: 'Saved', none: 'Nothing here yet', remove: 'Remove',
-    sPrivacy: 'Everything stays on this device. No account, no tracking. Only if you turn on phone alerts, their text goes through ntfy.',
+    sPrivacy: 'Everything stays on this device. No account, no tracking. If you turn on phone alerts, only the alert text is sent, through ntfy.',
     openGarden: 'Open your garden', goalOf: '{n} of {m} tomatoes', goalDone: 'Daily goal reached ★', streakTip: 'Streak: {d} days in a row at your goal',
     nGoalT: 'Daily goal reached! ★', nGoalB: 'You earned a golden tomato. Enjoy your break.', nGoalStreak: 'Golden tomato earned. That is {d} days in a row!',
     gTitle: 'Your garden', gSub: 'Every tomato you have grown by focusing', gTotal: 'Tomatoes', gGolden: 'Golden tomatoes', gGoldenU: 'Days you reached your goal',
-    gStreak: 'Current streak', gBest: 'Best streak', gKeep: "Reach today's goal to keep it going", days: '{n} days', day1: '1 day',
+    gStreak: 'Current streak', gBest: 'Best streak', gKeep: "Reach today's goal to keep it going", gStart: 'Reach your daily goal to start one', gMetToday: 'Goal reached today', gRecord: 'Your record', days: '{n} days', day1: '1 day',
     gToday: 'Today', gGoalNote: 'Daily goal: {n}', gTodayDone: 'Goal reached. Golden tomato earned!', gLeft: '{n} more for a golden tomato', gGoldTip: 'Reach your goal to turn this one golden',
     gCalendar: 'Last 6 months', gShowMore: 'Show {n} more days', gCalSub: 'Darker means more tomatoes', gLess: 'Less', gMore: 'More', gGoalMet: 'Goal met', gNone: 'No tomatoes',
     gHarvest: 'Harvest', gHarvestSub: 'Your recent days', gEmptyT: 'Your garden is empty', gEmptyB: 'Finish your first focus session to grow your first tomato.',
@@ -59,7 +59,7 @@ const STR = {
     sBackup: 'Backup', sBackupHint: 'Save your settings and progress to a file, or move them to another browser.', sExport: 'Save a backup', sImport: 'Restore a backup',
     impBad: "That file isn't a Pixel Pomodoro backup.", impAsk: 'Restore this backup?', impBody: 'Your settings are replaced by the ones in the file, and its days are merged into your progress.', impYes: 'Restore', impDone: 'Backup restored', expDone: 'Backup saved',
     goTimer: 'Go to the timer', statsMore: 'See all in your garden', gTasks: 'Worked on',
-    wT: "Break's over. Come back! 🍅", wTitle: "⏰ Break's over!", wAway: "You've been away for", wBack: "I'm back. Start focus", wBackOnly: "I'm back",
+    wT: "Break's over. Come back! 🍅", wTitle: "Break's over!", wAway: "You've been away for", wBack: "I'm back. Start focus", wBackOnly: "I'm back",
     wFocusOn: 'Focus already started. Every minute counts.', wSnooze: '5 more minutes (only once)', wGoalLeft: '{n} more today for a golden tomato', wGoalDone: 'Goal reached today ★ One more makes it even sweeter.',
     wStreakRisk: 'Your {d}-day streak ends tonight unless you reach your goal.', wStill: 'Still in bed? Your tomato is waiting 🍅', wStill2: 'Last call! Get up and press Start ⏰',
     wL: ['The bed will still be there tonight. Your goal won\'t wait.', 'Count 5, 4, 3, 2, 1 and stand up before you think.', 'Splash cold water on your face and come back. 💧', 'One more tomato. Just one. 🍅', 'Future you is watching. Make them proud. 💪', "You didn't come this far to stop at a break.", 'Tired is fine. Lying down is the trap. Sit up. 🪑', 'Two minutes of starting beats an hour of waiting. 🚀'],
@@ -68,7 +68,7 @@ const STR = {
     sWarn: 'Heads-up 1 minute before a break ends', sPhone: 'Ring my phone too', sPhoneHint: 'Uses the free ntfy app. Only the alert text is sent, through the ntfy server.',
     p1: 'Install the ntfy app on your phone:', p2: 'In the app, tap + and subscribe to this topic:', p3: 'Send a test to check that it rings.',
     pCopy: 'Copy', pCopied: 'Copied', pTest: 'Send a test', pSent: 'Sent. Check your phone.', pFail: "Couldn't reach the ntfy server. Check your internet.", pTestMsg: 'It works! Your phone will ring when a break ends. 🍅', pNew: 'New topic',
-    welT: 'Welcome to Pixel Pomodoro 🍅', wel1: 'Set your focus and break times.', wel2: 'Pick the sites to block while you focus. They open again on your breaks.', wel3: 'Drift off on breaks? Turn on the wake-up call and phone alerts below.', welGo: 'Start your first tomato',
+    welT: 'Welcome to Pixel Pomodoro', wel1: 'Set your focus and break times.', wel2: 'Pick the sites to block while you focus. They open again on your breaks.', wel3: 'Drift off on breaks? Turn on the wake-up call and phone alerts below.', welGo: 'Start your first tomato',
     sWakeFor: 'Keep calling for', nMin: '{n} minutes',
     pAgain: "If you don't come back, ring again", pAgainHint: 'Stops as soon as you touch the computer.', pNever: "Don't ring again", pEvery: 'Every {n} min', pEvery1: 'Every minute', pTimes: 'up to {n} times', pTimes1: '1 more time',
     pServer: 'Use your own ntfy server', pServerHint: 'Only if you run one. In the app, subscribe to the topic on the same server.', pServerBad: 'Enter a full address, like https://ntfy.example.com', pServerOk: 'Server saved', save: 'Save', pDefault: 'Use ntfy.sh',
@@ -109,13 +109,13 @@ const STR = {
     sMyQuotes: 'اقتباساتك', sQuotePh: 'اكتب اقتباسًا يحفّزك', sAuthorPh: 'القائل (اختياري)',
     sStats: 'تقدّمك', statToday: 'اليوم', statWeek: 'آخر 7 أيام', statAll: 'الإجمالي', focused: 'تركيز',
     sGeneral: 'عام', sLang: 'اللغة', langAuto: 'تلقائي',
-    sResetStats: 'مسح التقدّم', sResetAll: 'إعادة كل الإعدادات', confirmStats: 'مسح كل تقدّمك؟ لا يمكن التراجع عن ذلك.', confirmAll: 'تعود كل الإعدادات إلى وضعها الافتراضي. تبقى اقتباساتك ورسائلك ولغتك وموضوع هاتفك كما هي.',
+    sResetStats: 'مسح التقدّم', sResetAll: 'إعادة كل الإعدادات', confirmStats: 'مسح كل تقدّمك؟ لا يمكن التراجع عن ذلك.', confirmAll: 'تعود كل الإعدادات إلى وضعها الافتراضي. تبقى اقتباساتك ورسائلك ولغتك وموضوع هاتفك وخادمه كما هي.',
     saved: 'تم الحفظ', none: 'لا يوجد شيء بعد', remove: 'حذف',
-    sPrivacy: 'كل شيء يبقى على هذا الجهاز. بلا حساب ولا تتبّع. فقط إن فعّلت تنبيهات الهاتف يمر نصها عبر ntfy.',
+    sPrivacy: 'كل شيء يبقى على هذا الجهاز. بلا حساب ولا تتبّع. إن فعّلت تنبيهات الهاتف يُرسل نص التنبيه فقط عبر ntfy.',
     openGarden: 'افتح حديقتك', goalOf: '{n} من {m} طماطم', goalDone: 'تحقق هدف اليوم ★', streakTip: 'السلسلة: {d} أيام متتالية حققت فيها هدفك',
     nGoalT: 'تحقق هدف اليوم! ★', nGoalB: 'ربحت طماطمة ذهبية. استمتع باستراحتك.', nGoalStreak: 'ربحت طماطمة ذهبية. هذا {d} أيام متتالية!',
     gTitle: 'حديقتك', gSub: 'كل طماطمة زرعتها بتركيزك', gTotal: 'الطماطم', gGolden: 'الطماطم الذهبية', gGoldenU: 'أيام حققت فيها هدفك',
-    gStreak: 'السلسلة الحالية', gBest: 'أطول سلسلة', gKeep: 'حقق هدف اليوم لتستمر', days: '{n} أيام', day1: 'يوم واحد',
+    gStreak: 'السلسلة الحالية', gBest: 'أطول سلسلة', gKeep: 'حقق هدف اليوم لتستمر', gStart: 'حقق هدفك اليومي لتبدأ سلسلة', gMetToday: 'حققت هدف اليوم', gRecord: 'رقمك القياسي', days: '{n} أيام', day1: 'يوم واحد',
     gToday: 'اليوم', gGoalNote: 'هدف اليوم: {n}', gTodayDone: 'تحقق الهدف. ربحت طماطمة ذهبية!', gLeft: 'باقي {n} للطماطمة الذهبية', gGoldTip: 'حقق هدفك لتصبح هذه ذهبية',
     gCalendar: 'آخر 6 أشهر', gShowMore: 'اعرض {n} أيام أخرى', gCalSub: 'اللون الأغمق يعني طماطم أكثر', gLess: 'أقل', gMore: 'أكثر', gGoalMet: 'تحقق الهدف', gNone: 'لا طماطم',
     gHarvest: 'الحصاد', gHarvestSub: 'أيامك الأخيرة', gEmptyT: 'حديقتك فارغة', gEmptyB: 'أنهِ أول جلسة تركيز لتزرع أول طماطمة.',
@@ -133,7 +133,7 @@ const STR = {
     sBackup: 'نسخة احتياطية', sBackupHint: 'احفظ إعداداتك وتقدّمك في ملف، أو انقلها إلى متصفح آخر.', sExport: 'احفظ نسخة', sImport: 'استعد نسخة',
     impBad: 'هذا الملف ليس نسخة احتياطية من بيكسل بومودورو.', impAsk: 'استعادة هذه النسخة؟', impBody: 'تُستبدل إعداداتك بإعدادات الملف، وتُدمج أيامه مع تقدّمك.', impYes: 'استعادة', impDone: 'تمت استعادة النسخة', expDone: 'تم حفظ النسخة',
     goTimer: 'انتقل إلى المؤقت', statsMore: 'اعرض الكل في حديقتك', gTasks: 'عملت على',
-    wT: 'انتهت الاستراحة. عُد الآن! 🍅', wTitle: '⏰ انتهت الاستراحة!', wAway: 'أنت بعيد منذ', wBack: 'عدت. ابدأ التركيز', wBackOnly: 'عدت',
+    wT: 'انتهت الاستراحة. عُد الآن! 🍅', wTitle: 'انتهت الاستراحة!', wAway: 'أنت بعيد منذ', wBack: 'عدت. ابدأ التركيز', wBackOnly: 'عدت',
     wFocusOn: 'بدأ التركيز بالفعل. كل دقيقة مهمة.', wSnooze: '5 دقائق أخرى (مرة واحدة فقط)', wGoalLeft: 'باقي {n} اليوم للطماطمة الذهبية', wGoalDone: 'حققت هدف اليوم ★ وواحدة أخرى تجعله أحلى.',
     wStreakRisk: 'سلسلتك ({d} أيام) تنتهي الليلة إن لم تحقق هدفك.', wStill: 'ما زلت في السرير؟ طماطمتك تنتظرك 🍅', wStill2: 'النداء الأخير! قم واضغط «ابدأ» ⏰',
     wL: ['السرير سيبقى في مكانه الليلة، أما هدفك فلن ينتظر.', 'عُدّ 5، 4، 3، 2، 1 وقم قبل أن تفكر.', 'اغسل وجهك بالماء البارد وعُد. 💧', 'طماطمة واحدة أخرى فقط. واحدة. 🍅', 'أنت في المستقبل يراقبك، فاجعله فخورًا بك. 💪', 'لم تصل إلى هنا لتتوقف عند استراحة.', 'التعب طبيعي، أما الاستلقاء فهو الفخ. اجلس. 🪑', 'دقيقتان من البدء خير من ساعة من الانتظار. 🚀'],
@@ -142,7 +142,7 @@ const STR = {
     sWarn: 'تنبيه قبل نهاية الاستراحة بدقيقة', sPhone: 'نبّه هاتفي أيضًا', sPhoneHint: 'يستخدم تطبيق ntfy المجاني. يُرسَل نص التنبيه فقط عبر خادم ntfy.',
     p1: 'ثبّت تطبيق ntfy على هاتفك:', p2: 'في التطبيق اضغط + واشترك في هذا الموضوع:', p3: 'أرسل تجربة للتأكد من أنه يرن.',
     pCopy: 'نسخ', pCopied: 'تم النسخ', pTest: 'أرسل تجربة', pSent: 'أُرسلت. تفقد هاتفك.', pFail: 'تعذر الوصول إلى خادم ntfy. تحقق من الإنترنت.', pTestMsg: 'يعمل! سيرن هاتفك عند انتهاء الاستراحة. 🍅', pNew: 'موضوع جديد',
-    welT: 'أهلًا بك في بيكسل بومودورو 🍅', wel1: 'اختر مدة التركيز والاستراحة.', wel2: 'اختر المواقع التي تُحظر وقت التركيز، وتُفتح من جديد في الاستراحة.', wel3: 'تغفو في الاستراحة؟ فعّل نداء الإيقاظ وتنبيهات الهاتف بالأسفل.', welGo: 'ابدأ أول طماطمة',
+    welT: 'أهلًا بك في بيكسل بومودورو', wel1: 'اختر مدة التركيز والاستراحة.', wel2: 'اختر المواقع التي تُحظر وقت التركيز، وتُفتح من جديد في الاستراحة.', wel3: 'تغفو في الاستراحة؟ فعّل نداء الإيقاظ وتنبيهات الهاتف بالأسفل.', welGo: 'ابدأ أول طماطمة',
     sWakeFor: 'استمر في النداء لمدة', nMin: '{n} دقيقة',
     pAgain: 'إن لم تعد، نبّه الهاتف مرة أخرى', pAgainHint: 'يتوقف بمجرد أن تلمس الجهاز.', pNever: 'لا تنبّه مرة أخرى', pEvery: 'كل {n} دقائق', pEvery1: 'كل دقيقة', pTimes: 'حتى {n} مرات', pTimes1: 'مرة واحدة أخرى',
     pServer: 'استخدم خادم ntfy خاصًا بك', pServerHint: 'فقط إن كان لديك خادم. في التطبيق اشترك في الموضوع على الخادم نفسه.', pServerBad: 'اكتب العنوان كاملًا، مثل https://ntfy.example.com', pServerOk: 'تم حفظ الخادم', save: 'حفظ', pDefault: 'استخدم ntfy.sh',
@@ -183,6 +183,8 @@ export function applyI18n(root, L) {
   document.documentElement.lang = L;
   document.documentElement.dir = L === 'ar' ? 'rtl' : 'ltr';
   root.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n, L); });
-  root.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh, L); });
+  // A placeholder disappears once you type, so it also becomes the field's name for screen readers.
+  root.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh, L); if (![...(el.labels || [])].some(l => l.textContent.trim())) el.setAttribute('aria-label', el.placeholder); });
+  root.querySelectorAll('[data-i18n-label]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nLabel, L)); });
   root.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = el.ariaLabel = t(el.dataset.i18nTitle, L); });
 }

@@ -21,6 +21,9 @@ export function init(ctx) {
 
 export function paint(ctx) {
   const { $, S, ST, STATS, L } = ctx;
+  // Nothing to come back from (no wake-up call): show the timer, not a made-up "away" clock.
+  // While "I'm back" plays its little jump, the screen stays.
+  if (!ctx.wake && !$('imBack').disabled) { ctx.go('timer'); return; }
   const cell = ctx.full ? 9 : 4;
   if ($('wakeArt').dataset.cell !== String(cell)) { drawSprite(prep($('wakeArt'), 24 * cell, 24 * cell), TOMATO, 0, 0, cell); $('wakeArt').dataset.cell = cell; }
 
@@ -56,7 +59,7 @@ function tick() {
   if (!C || !C.S || C.$('vBack').hidden) return;
   const since = C.wake ? C.wake.since : Date.now();
   const txt = fmtClock(Date.now() - since + 999);
-  if (txt !== lastAway) { drawDigits(C.$('awayTime'), txt, '#FF5B4A', C.full ? 7 : 4); lastAway = txt; }
+  if (txt !== lastAway) { C.$('awayTime').setAttribute('aria-label', txt); drawDigits(C.$('awayTime'), txt, '#FF5B4A', C.full ? 7 : 4); lastAway = txt; }
 }
 
 // A small burst of pixel confetti when you come back.

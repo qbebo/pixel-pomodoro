@@ -116,6 +116,7 @@ function draw() {
       drawArt($('art'), ST.phase === 'focus' ? TOMATO : CUP, p, dur, { cell: C.full ? 12 : 6 });
       $('stage').style.setProperty('--p', p.toFixed(3));
       if (txt !== lastDigits) {
+        $('time').setAttribute('aria-label', txt);
         drawDigits($('time'), txt, getComputedStyle(document.body).getPropertyValue('--text').trim() || '#F8F1E9', C.full ? 8 : 5);
         lastDigits = txt;
         setTitle();
