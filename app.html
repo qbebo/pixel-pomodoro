@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Pomodoro</title>
+<link rel="stylesheet" href="src/ui.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-phase="focus">
+<div class="app">
+  <header class="top"><div class="in">
+    <canvas id="logo" aria-hidden="true"></canvas>
+    <b class="name" data-i18n="appName"></b>
+    <nav class="tabs" id="tabs" role="tablist">
+      <button role="tab" data-v="timer"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span data-i18n="tabTimer"></span></button>
+      <button role="tab" data-v="garden"><svg class="i" viewBox="0 0 24 24"><path d="M4 10h16l-1.6 9.2a2 2 0 0 1-2 1.8H7.6a2 2 0 0 1-2-1.8L4 10Z"/><path d="M8 10 11 4M16 10l-3-6"/></svg><span data-i18n="tabGarden"></span></button>
+      <button role="tab" data-v="settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-i18n="tabSettings"></span></button>
+    </nav>
+    <button class="ic" id="expand" data-i18n-title="openFull"><svg class="i" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+  </div></header>
+
+  <main class="views" id="views">
+
+    <!-- ============ TIMER ============ -->
+    <section class="view" id="vTimer" role="tabpanel" data-v="timer">
+      <nav class="phases" id="phases">
+        <i class="thumb"></i>
+        <button data-p="focus" data-i18n="focus"></button>
+        <button data-p="short" data-i18n="short"></button>
+        <button data-p="long" data-i18n="long"></button>
+      </nav>
+
+      <div class="stage" id="stage"><canvas id="art"></canvas></div>
+
+      <div class="clock">
+        <canvas id="time" role="timer" aria-live="off"></canvas>
+        <div class="label"><i class="led" id="led"></i><span id="label"></span><span class="dots" id="dots"></span></div>
+      </div>
+
+      <label class="task" id="taskBox">
+        <svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <input id="task" maxlength="60" autocomplete="off" spellcheck="false" dir="auto" data-i18n-ph="taskPh">
+      </label>
+
+      <div class="controls">
+        <button class="ctl" id="reset" data-i18n-title="reset"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+        <button class="primary" id="main"></button>
+        <button class="ctl" id="skip" data-i18n-title="skip"><svg class="i" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8V4Z"/><path d="M19 5v14"/></svg></button>
+      </div>
+      <p class="note" id="strict" data-i18n="strictNote" hidden></p>
+
+      <div class="foot">
+        <button class="goalrow" id="toGarden" data-i18n-title="openGarden">
+          <span class="gl"><b id="todayN"></b><span id="todayT"></span></span>
+          <span class="streak" id="streak"><canvas id="flame"></canvas><span id="streakN"></span></span>
+        </button>
+        <div class="gbar" id="gbar"></div>
+        <div class="blk"><i class="led" id="blkLed"></i><span id="blk"></span><button class="chip add" id="blockThis" hidden></button></div>
+      </div>
+      <p class="quote" id="quote" hidden></p>
+    </section>
+
+    <!-- ============ GARDEN ============ -->
+    <section class="view" id="vGarden" role="tabpanel" data-v="garden" hidden>
+      <div class="hero"><div><h1 data-i18n="gTitle"></h1><p data-i18n="gSub"></p></div></div>
+      <div class="tiles">
+        <div class="tile"><span class="k"><canvas id="icT"></canvas><span data-i18n="gTotal"></span></span><b id="tTotal"></b><span class="u" id="tTotalU"></span></div>
+        <div class="tile gold"><span class="k"><canvas id="icG"></canvas><span data-i18n="gGolden"></span></span><b id="tGold"></b><span class="u" data-i18n="gGoldenU"></span></div>
+        <div class="tile"><span class="k"><canvas id="icF"></canvas><span data-i18n="gStreak"></span></span><b id="tStreak"></b><span class="u" id="tStreakU"></span></div>
+        <div class="tile"><span class="k"><canvas id="icB"></canvas><span data-i18n="gBest"></span></span><b id="tBest"></b><span class="u" id="tBestU"></span></div>
+      </div>
+      <section class="card">
+        <div class="head"><h2 data-i18n="gToday"></h2><small id="goalNote"></small></div>
+        <div class="info"><span class="big" id="todayBig"></span><div class="gbar big" id="gGbar"></div><span class="sub" id="todaySub"></span></div>
+        <div class="basket" id="basket"></div>
+      </section>
+      <section class="card">
+        <div class="head"><h2 data-i18n="gCalendar"></h2><small data-i18n="gCalSub"></small></div>
+        <div class="cal" id="cal"><div class="days" id="dayNames"></div><div class="weeks" id="weeks"></div></div>
+        <div class="legend"><span data-i18n="gLess"></span><i class="c"></i><i class="c l1"></i><i class="c l2"></i><i class="c l3"></i><span data-i18n="gMore"></span><span class="gap"></span><i class="c g"></i><span data-i18n="gGoalMet"></span></div>
+      </section>
+      <section class="card">
+        <div class="head"><h2 data-i18n="gHarvest"></h2><small data-i18n="gHarvestSub"></small></div>
+        <div class="rows" id="rows"></div>
+      </section>
+    </section>
+
+    <!-- ============ COME BACK (after a break, when you are away) ============ -->
+    <section class="view" id="vBack" role="tabpanel" data-v="back" hidden>
+      <div class="wake">
+        <div class="ring">
+          <span class="zz"><i>Z</i><i>z</i><i>z</i></span>
+          <span class="bang">!</span>
+          <canvas id="wakeArt"></canvas>
+        </div>
+        <h1 data-i18n="wTitle"></h1>
+        <p class="line" id="wakeLine" dir="auto"></p>
+        <div class="away"><span data-i18n="wAway"></span><canvas id="awayTime"></canvas></div>
+        <div class="wgoal"><div class="gbar big" id="wGbar"></div><span id="wGoal"></span><b id="wRisk" hidden></b></div>
+        <p class="wfocus" id="wFocusOn" data-i18n="wFocusOn" hidden></p>
+        <button class="primary" id="imBack"></button>
+        <button class="btn" id="snooze" data-i18n="wSnooze"></button>
+      </div>
+      <canvas id="confetti" aria-hidden="true"></canvas>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="view" id="vSettings" role="tabpanel" data-v="settings" hidden>
+      <div class="welcome" id="welcome" hidden>
+        <div class="wtxt"><b data-i18n="welT"></b><ol><li data-i18n="wel1"></li><li data-i18n="wel2"></li><li data-i18n="wel3"></li></ol></div>
+        <button class="btn sm solid" id="welcomeGo" data-i18n="welGo"></button>
+        <button class="ic" id="welcomeX" data-i18n-title="close"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+
+      <section class="card">
+        <h2><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span data-i18n="sTimer"></span></h2>
+        <div class="times">
+          <div class="time focus"><span class="k" data-i18n="sFocusLen"></span><div class="step" data-k="focus"></div><span class="u" data-i18n="unitMin"></span></div>
+          <div class="time brk"><span class="k" data-i18n="sShortLen"></span><div class="step" data-k="short"></div><span class="u" data-i18n="unitMin"></span></div>
+          <div class="time brk"><span class="k" data-i18n="sLongLen"></span><div class="step" data-k="long"></div><span class="u" data-i18n="unitMin"></span></div>
+          <div class="time"><span class="k" data-i18n="sInterval"></span><div class="step" data-k="interval"></div><span class="u" data-i18n="unitSessions"></span></div>
+          <div class="time gold"><span class="k" data-i18n="sGoal"></span><div class="step" data-k="goal"></div><span class="u" data-i18n="unitPomos"></span></div>
+        </div>
+        <p class="applyNote" id="applyNote" data-i18n="oNextSession" hidden></p>
+        <label class="row"><span class="lbl" data-i18n="sAutoBreak"></span><span class="sw"><input type="checkbox" data-s="autoBreak"><span></span></span></label>
+        <label class="row"><span class="lbl" data-i18n="sAutoFocus"></span><span class="sw"><input type="checkbox" data-s="autoFocus"><span></span></span></label>
+      </section>
+
+      <section class="card">
+        <h2><svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg><span data-i18n="sBlocking"></span></h2>
+        <div class="lock" id="lockNote" hidden><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span data-i18n="sLockedSites"></span></div>
+        <label class="row first" id="blockRow"><span class="lbl"><span data-i18n="sBlockOn"></span><small data-i18n="sBlockOnHint"></small></span><span class="sw"><input type="checkbox" data-s="block" id="blockSw"><span></span></span></label>
+        <label class="row" id="strictRow"><span class="lbl"><span data-i18n="sStrict"></span><small data-i18n="sStrictHint"></small></span><span class="sw"><input type="checkbox" data-s="strict" id="strictSw"><span></span></span></label>
+        <div class="sublbl"><span data-i18n="sSites"></span> · <span id="siteCount"></span></div>
+        <div class="chips" id="sites"></div>
+        <form class="addrow" id="addForm" novalidate><input class="field" id="addIn" data-i18n-ph="sAddPh" autocomplete="off" spellcheck="false" maxlength="253" aria-describedby="addMsg"><button class="btn solid" data-i18n="sAdd"></button></form>
+        <p class="msg" id="addMsg" role="status" hidden></p>
+        <div class="sublbl" data-i18n="sSuggest"></div>
+        <div class="chips" id="suggest"></div>
+        <p class="note" data-i18n="sYtNote"></p>
+      </section>
+
+      <section class="card">
+        <h2><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M5 3 2 6M22 6l-3-3M12 9v4l2 2"/></svg><span data-i18n="sBack"></span></h2>
+        <label class="row first"><span class="lbl"><span data-i18n="sWake"></span><small data-i18n="sWakeHint"></small></span><span class="sw"><input type="checkbox" data-s="wake"><span></span></span></label>
+        <div class="row" id="wakeForRow"><span class="lbl" id="wakeForLbl" data-i18n="sWakeFor"></span><select class="field sel" id="wakeFor" data-n="wakeFor" aria-labelledby="wakeForLbl"></select></div>
+        <label class="row"><span class="lbl" data-i18n="sWarn"></span><span class="sw"><input type="checkbox" data-s="warn1"><span></span></span></label>
+        <label class="row"><span class="lbl"><span data-i18n="sPhone"></span><small data-i18n="sPhoneHint"></small></span><span class="sw"><input type="checkbox" data-s="phone" id="phoneSw"><span></span></span></label>
+        <ol class="phoneSetup" id="phoneSetup" hidden>
+          <li><span data-i18n="p1"></span> <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a> · <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a></li>
+          <li><span data-i18n="p2"></span><span class="topic"><code id="topic" dir="ltr"></code><button class="btn sm" id="topicCopy" data-i18n="pCopy"></button><button class="btn sm" id="topicNew" data-i18n="pNew"></button></span></li>
+          <li><span data-i18n="p3"></span> <button class="btn sm solid" id="phoneTest" data-i18n="pTest"></button></li>
+        </ol>
+        <div id="phoneMore" hidden>
+          <div class="row again"><span class="lbl"><span id="againLbl" data-i18n="pAgain"></span><small data-i18n="pAgainHint"></small></span>
+            <span class="pair"><select class="field sel" id="phoneEvery" data-n="phoneEvery" aria-labelledby="againLbl"></select><select class="field sel" id="phoneMax" data-n="phoneMax" aria-labelledby="againLbl"></select></span></div>
+          <details class="server" id="serverBox"><summary data-i18n="pServer"></summary>
+            <p class="hint" data-i18n="pServerHint"></p>
+            <form class="addrow" id="serverForm" novalidate><input class="field" id="serverIn" dir="ltr" spellcheck="false" autocomplete="off" maxlength="200" placeholder="https://ntfy.sh"><button class="btn solid" data-i18n="save"></button></form>
+            <p class="msg" id="serverMsg" role="status" hidden></p>
+          </details>
+        </div>
+        <div class="sublbl" data-i18n="sMyLines"></div>
+        <p class="note top" data-i18n="sMyLinesHint"></p>
+        <div class="quotes" id="myLines"></div>
+        <form class="addrow" id="lineForm" novalidate><input class="field" id="lineIn" data-i18n-ph="sLinePh" maxlength="140" dir="auto" autocomplete="off"><button class="btn solid" id="lineAdd" data-i18n="sAdd" disabled></button></form>
+        <label class="row" id="onlyMineRow"><span class="lbl" data-i18n="sOnlyMine"></span><span class="sw"><input type="checkbox" data-s="onlyMyLines"><span></span></span></label>
+      </section>
+
+      <section class="card">
+        <h2><svg class="i" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span data-i18n="sAlerts"></span></h2>
+        <label class="row first"><span class="lbl" data-i18n="sSound"></span><span class="sw"><input type="checkbox" data-s="sound" id="soundSw"><span></span></span></label>
+        <div class="row wrap" id="volRow"><span class="lbl" id="volLbl" data-i18n="sVolume"></span><span class="range"><input type="range" min="0" max="1" step="0.05" id="vol" aria-labelledby="volLbl"><button class="btn sm" id="test"><svg class="i" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8V4Z"/></svg><span data-i18n="sTest"></span></button></span></div>
+        <label class="row"><span class="lbl" data-i18n="sNotify"></span><span class="sw"><input type="checkbox" data-s="notify"><span></span></span></label>
+      </section>
+
+      <section class="card">
+        <h2><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="15" rx="2"/><path d="M2 8h20"/><rect x="13" y="12" width="6" height="4" rx="1"/></svg><span data-i18n="sOverlay"></span></h2>
+        <label class="row first"><span class="lbl"><span data-i18n="sOverlayOn"></span><small data-i18n="sOverlayHint"></small></span><span class="sw"><input type="checkbox" data-s="overlay" id="overlaySw"><span></span></span></label>
+        <div class="row" id="posRow"><span class="lbl" id="posLbl" data-i18n="sOverlayPos"></span>
+          <select class="field sel" id="overlayPos" aria-labelledby="posLbl"><option value="br" data-i18n="posBR"></option><option value="bl" data-i18n="posBL"></option><option value="tr" data-i18n="posTR"></option><option value="tl" data-i18n="posTL"></option></select></div>
+      </section>
+
+      <section class="card">
+        <h2><svg class="i" viewBox="0 0 24 24"><path d="M7 7h4v4c0 3-2 5-4 6M15 7h4v4c0 3-2 5-4 6"/></svg><span data-i18n="sQuotes"></span></h2>
+        <p class="hint" data-i18n="sQuotesHint"></p>
+        <div class="row first"><span class="lbl" id="qlangLbl" data-i18n="sQuoteLang"></span>
+          <select class="field sel" id="qlang" aria-labelledby="qlangLbl"><option value="auto" data-i18n="qAuto"></option><option value="en" data-i18n="qEn"></option><option value="ar" data-i18n="qAr"></option><option value="both" data-i18n="qBoth"></option></select></div>
+        <div class="sublbl" data-i18n="sMyQuotes"></div>
+        <div class="quotes" id="myq"></div>
+        <form class="qform" id="qForm" novalidate><input class="field" id="qIn" data-i18n-ph="sQuotePh" maxlength="240" dir="auto"><input class="field" id="aIn" data-i18n-ph="sAuthorPh" maxlength="60" dir="auto"><button class="btn solid" id="qAdd" data-i18n="sAdd" disabled></button></form>
+        <p class="count" id="qCount"></p>
+      </section>
+
+      <section class="card">
+        <h2><svg class="i" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h0M10 10h0M14 10h0M18 10h0M8 14h8"/></svg><span data-i18n="sKeys"></span></h2>
+        <div class="keys" id="keys"></div>
+        <button class="btn sm" id="keysChange" data-i18n="kChange"></button>
+      </section>
+
+      <section class="card">
+        <h2><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span data-i18n="sGeneral"></span></h2>
+        <div class="row first"><span class="lbl" id="langLbl" data-i18n="sLang"></span>
+          <select class="field sel" id="lang" aria-labelledby="langLbl"><option value="auto" data-i18n="langAuto"></option><option value="en">English</option><option value="ar">العربية</option></select></div>
+        <div class="row col"><span class="lbl"><span data-i18n="sBackup"></span><small data-i18n="sBackupHint"></small></span>
+          <span class="btns"><button class="btn sm" id="exportBtn" data-i18n="sExport"></button><button class="btn sm" id="importBtn" data-i18n="sImport"></button><input type="file" id="importFile" accept=".json,application/json" hidden></span></div>
+        <div class="danger"><button class="btn sm warn" id="clearStats" data-i18n="sResetStats"></button><button class="btn sm warn" id="resetAll" data-i18n="sResetAll"></button></div>
+      </section>
+
+      <p class="privacy" data-i18n="sPrivacy"></p>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg><span id="toastT"></span><button class="btn sm" id="toastBtn" hidden></button></div>
+<dialog id="dlg"><h3 id="dlgT"></h3><p id="dlgB"></p><div class="acts"><button class="btn" id="dlgNo" data-i18n="cancel"></button><button class="btn red" id="dlgYes"></button></div></dialog>
+<div class="tip" id="tip"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

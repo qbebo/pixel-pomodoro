@@ -1,0 +1,396 @@
+import { getAll, phaseDuration, timeLeft, progress, isBlocking, isLocked, normDomain, matchesSite, todayKey, streaks, fmtBadge, ntfyBase } from './src/core.js';
+import { t, langOf, wakeLines } from './src/i18n.js';
+import { TOMATO, CUP } from './src/sprites.js';
+import { iconFor } from './src/icon.js';
+
+const BLOCKED = chrome.runtime.getURL('blocked.html');
+const APP = chrome.runtime.getURL('app.html');
+
+// One change at a time, so two quick clicks never fight over the state.
+let chain = Promise.resolve();
+const queue = fn => (chain = chain.then(fn, fn));
+
+// The latest settings and state, kept for the once-a-second badge update.
+let cache = null;
+
+/* ---------- coming back from breaks ---------- */
+// `wake` in storage is set when a break ends while you are away from the computer:
+// { since, n (chimes so far), pushes (phone alerts sent), quiet (you came back, or it gave up) }.
+let idleOverride = null;
+self.__ppTest = { idle: v => { idleOverride = v; } }; // lets the automated tests pretend you are away
+const awayNow = async () => (idleOverride || await chrome.idle.queryState(60)) !== 'active';
+const pick = list => list[Math.floor(Math.random() * list.length)];
+
+// Sends an alert to the ntfy app on your phone. Only the alert text leaves the computer.
+async function phone(s, title, message, priority = 4) {
+  if (!s.phone || !s.ntfyTopic) return false;
+  try {
+    const r = await fetch(ntfyBase(s) + '/', { method: 'POST', body: JSON.stringify({ topic: s.ntfyTopic, title, message, priority, tags: ['tomato'] }) });
+    return r.ok;
+  } catch (e) { return false; }
+}
+
+async function setState(state) { await chrome.storage.local.set({ state }); }
+
+function next(state, s, completed, now) {
+  let { phase, cycle } = state;
+  let to;
+  if (phase === 'focus') {
+    if (completed) cycle++;
+    to = completed && cycle > 0 && cycle % s.interval === 0 ? 'long' : 'short';
+  } else {
+    if (phase === 'long') cycle = 0;
+    to = 'focus';
+  }
+  const auto = to === 'focus' ? s.autoFocus : s.autoBreak;
+  const duration = phaseDuration(to, s);
+  return { ...state, phase: to, cycle, duration, remaining: 0, status: auto ? 'running' : 'idle', endAt: auto ? now + duration : 0, snoozed: to === 'focus' ? !!state.snoozed : false };
+}
+
+async function command(action, arg) {
+  const { settings: s, state: st } = await getAll();
+  const now = Date.now();
+  const locked = isLocked(s, st);
+  let n = { ...st };
+
+  if (action === 'toggle') action = st.status === 'running' ? 'pause' : 'start';
+
+  if (action === 'back') action = st.status === 'idle' && st.phase === 'focus' ? 'start' : 'none';
+  if (action === 'none') return true;
+  if (action === 'snooze') {
+    if (st.snoozed || st.status !== 'idle' || st.phase !== 'focus') return false;
+    const d = 5 * 60000;
+    await setState({ ...st, phase: 'short', status: 'running', duration: d, endAt: now + d, remaining: 0, snoozed: true });
+    return true;
+  }
+
+  if (action === 'start') {
+    if (st.phase === 'focus') n.snoozed = false;
+    if (st.status === 'idle') { n.duration = phaseDuration(st.phase, s); n.endAt = now + n.duration; n.status = 'running'; }
+    else if (st.status === 'paused') { n.endAt = now + st.remaining; n.status = 'running'; }
+    else return false;
+  } else if (action === 'pause') {
+    if (locked || st.status !== 'running') return false;
+    n.remaining = Math.max(0, st.endAt - now); n.status = 'paused';
+  } else if (action === 'reset') {
+    if (locked) return false;
+    n = { ...st, status: 'idle', endAt: 0, remaining: 0, duration: 0 };
+  } else if (action === 'skip') {
+    if (locked) return false;
+    n = next(st, s, false, now);
+  } else if (action === 'phase') {
+    if (st.status !== 'idle' || !['focus', 'short', 'long'].includes(arg)) return false;
+    n.phase = arg;
+  } else if (action === 'task') {
+    n.task = String(arg || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (n.task === st.task) return true;
+  } else return false;
+
+  await setState(n);
+  return true;
+}
+
+// Called when the clock reaches zero.
+async function finishPhase() {
+  const { settings: s, state: st, stats } = await getAll();
+  const now = Date.now();
+  if (st.status !== 'running' || st.endAt > now + 1500) return;
+
+  let goalHit = false;
+  if (st.phase === 'focus') {
+    const k = todayKey(), e = stats[k] || { n: 0, ms: 0 };
+    e.n++; e.ms += st.duration || phaseDuration('focus', s);
+    if (st.task) { e.tasks = e.tasks || {}; e.tasks[st.task] = (e.tasks[st.task] || 0) + 1; }
+    if (!e.golden && e.n >= s.goal) { e.golden = true; e.goal = s.goal; goalHit = true; }
+    stats[k] = e;
+    // Keep about a year of history.
+    const keys = Object.keys(stats).sort();
+    while (keys.length > 400) delete stats[keys.shift()];
+    await chrome.storage.local.set({ stats });
+  }
+
+  let n = next(st, s, true, now);
+  // A break ended while you were away: wait for you instead of counting focus you are not doing,
+  // and start the wake-up call.
+  if (st.phase !== 'focus' && s.wake && await awayNow()) {
+    n = { ...n, status: 'idle', endAt: 0 };
+    await chrome.storage.local.set({ state: n, wake: { since: now, n: 0, pushes: 1, quiet: false, last: now } });
+    wakeUp(s);
+    return;
+  }
+  await setState(n);
+  alertUser(st, n, s, goalHit ? streaks(stats).cur : 0);
+}
+
+async function wakeUp(s) {
+  const L = langOf(s);
+  chrome.notifications.create('pp-wake', { type: 'basic', iconUrl: 'icons/128.png', title: t('wT', L), message: pick(wakeLines(s, L)), priority: 2, requireInteraction: true });
+  if (s.sound) chime('wake', Math.max(0.4, s.volume));
+  phone(s, t('wT', L), pick(wakeLines(s, L)), 5);
+  openApp('back', true);
+}
+
+async function alertUser(ended, n, s, goalStreak) {
+  const L = langOf(s);
+  const task = ended.phase === 'focus' && ended.task ? ended.task + ' · ' : '';
+  if (goalStreak) {
+    if (s.notify) notify(t('nGoalT', L), task + t(goalStreak > 1 ? 'nGoalStreak' : 'nGoalB', L, { n: s.goal, d: goalStreak }));
+    if (s.sound) chime('goal', s.volume);
+    return;
+  }
+  if (s.notify) {
+    const wasFocus = ended.phase === 'focus', m = Math.round(n.duration / 60000);
+    const title = wasFocus ? t('nFocusT', L) : t('nBreakT', L);
+    const body = wasFocus
+      ? (n.status === 'running' ? t('nFocusAuto', L, { m }) : t('nFocusB', L, { m }))
+      : (n.status === 'running' ? t('nBreakAuto', L) : t('nBreakB', L));
+    notify(title, task + body);
+  }
+  if (s.sound) chime(ended.phase === 'focus' ? 'focus' : 'break', s.volume);
+}
+
+const notify = (title, message) => chrome.notifications.create('pp-' + Date.now(), { type: 'basic', iconUrl: 'icons/128.png', title, message, priority: 2 });
+
+/* ---------- the hidden page: chime and the one-second beat ---------- */
+
+let creating = null;
+async function ensureOffscreen() {
+  if (await chrome.offscreen.hasDocument()) return;
+  creating = creating || chrome.offscreen.createDocument({
+    url: 'offscreen.html', reasons: ['AUDIO_PLAYBACK', 'WORKERS'],
+    justification: 'Plays the timer chime and runs a one-second clock for the toolbar countdown.'
+  }).finally(() => { creating = null; });
+  await creating;
+}
+
+async function chime(kind, volume) {
+  try { await ensureOffscreen(); await chrome.runtime.sendMessage({ to: 'offscreen', kind, volume }); } catch (e) {}
+}
+
+async function setTicking(on) {
+  try {
+    if (on) await ensureOffscreen();
+    else if (!(await chrome.offscreen.hasDocument())) return;
+    await chrome.runtime.sendMessage({ to: 'offscreen', tick: on });
+  } catch (e) {}
+}
+
+/* ---------- toolbar badge and icon ---------- */
+
+let lastBadge = null, lastIcon = null;
+
+function paintLive(s, st) {
+  const now = Date.now(), L = langOf(s), live = st.status !== 'idle';
+  const text = live ? fmtBadge(timeLeft(st, s, now)) : '';
+  const paused = st.status === 'paused';
+  const key = text + '|' + st.phase + '|' + st.status;
+  if (key !== lastBadge) {
+    lastBadge = key;
+    chrome.action.setBadgeText({ text });
+    const focus = st.phase === 'focus';
+    chrome.action.setBadgeBackgroundColor({ color: paused ? '#6E625A' : focus ? '#E2392C' : '#2DB385' });
+    chrome.action.setBadgeTextColor?.({ color: '#FFFFFF' });
+    const phase = t(st.phase, L);
+    chrome.action.setTitle({ title: live
+      ? (st.task ? st.task + ' · ' : '') + (paused ? t('paused', L) + ' · ' : '') + t('tipLeft', L, { p: phase, t: text })
+      : t('appName', L) });
+  }
+  // The icon fills in with the timer, like the big tomato.
+  if (!live) {
+    if (lastIcon !== 'rest') { lastIcon = 'rest'; chrome.action.setIcon({ path: { 16: 'icons/16.png', 32: 'icons/32.png', 48: 'icons/48.png' } }).catch(() => {}); }
+    return;
+  }
+  const art = st.phase === 'focus' ? TOMATO : CUP;
+  const p = progress(st, s, now);
+  const filled = Math.floor(p * art.px.length);
+  const ikey = st.phase + filled + st.status;
+  if (ikey !== lastIcon) {
+    lastIcon = ikey;
+    chrome.action.setIcon({ imageData: iconFor(art, p, paused).imageData }).catch(() => {});
+  }
+}
+
+let warnedFor = null;
+
+async function onTick() {
+  if (!cache) { cache = await getAll(); cache.wake = (await chrome.storage.local.get('wake')).wake || null; }
+  const { settings: s, state: st, wake } = cache, now = Date.now(), L = langOf(s);
+  if (st.status === 'running' && st.endAt <= now) { queue(finishPhase); return; }
+  paintLive(s, st);
+
+  // One minute before a break ends: time to get up.
+  const left = st.endAt - now;
+  if (s.warn1 && st.status === 'running' && st.phase !== 'focus' && st.duration > 90000 && left <= 60000 && left > 1000) {
+    if (warnedFor === null) warnedFor = (await chrome.storage.session.get('warnedFor')).warnedFor || 0;
+    if (warnedFor !== st.endAt) {
+      warnedFor = st.endAt; chrome.storage.session.set({ warnedFor });
+      if (s.notify) chrome.notifications.create('pp-warn', { type: 'basic', iconUrl: 'icons/128.png', title: t('nWarnT', L), message: t('nWarnB', L), priority: 2 });
+      if (s.sound) chime('warn', s.volume);
+      phone(s, t('nWarnT', L), t('nWarnB', L), 4);
+    }
+  }
+
+  // The wake-up call: the chime repeats every 15 seconds and gets louder for as long as you chose,
+  // and the phone rings again on your schedule, until you are back at the computer.
+  if (wake && !wake.quiet) {
+    const away = now - wake.since;
+    const chiming = away <= (s.wakeFor || 10) * 60000;
+    const every = s.phone && s.ntfyTopic ? (s.phoneEvery || 0) * 60000 : 0;
+    const morePhone = every > 0 && wake.pushes - 1 < (s.phoneMax || 3);
+    if (!chiming && !morePhone) { cache.wake = { ...wake, quiet: true }; chrome.storage.local.set({ wake: cache.wake }); }
+    else {
+      let w = wake;
+      if (chiming && now - w.last >= 15000) {
+        w = { ...w, last: now, n: w.n + 1 };
+        if (s.sound) chime('wake', Math.min(1, Math.max(0.4, s.volume) + w.n * 0.08));
+      }
+      if (morePhone && away >= w.pushes * every) {
+        const lastCall = w.pushes === (s.phoneMax || 3);
+        w = { ...w, pushes: w.pushes + 1 };
+        phone(s, t(lastCall ? 'wStill2' : 'wStill', L), pick(wakeLines(s, L)), 5);
+      }
+      if (w !== wake) { cache.wake = w; chrome.storage.local.set({ wake: w }); }
+    }
+  }
+  if (st.status !== 'running' && !(cache.wake && !cache.wake.quiet)) setTicking(false);
+}
+
+// Turns blocking, the badge and the timers on or off to match the current state.
+async function sync() {
+  const all = await getAll(), { settings: s, state: st } = all;
+  all.wake = (await chrome.storage.local.get('wake')).wake || null;
+  cache = all;
+  const blocking = isBlocking(s, st);
+  const sites = [...new Set(s.sites.map(normDomain).filter(Boolean))];
+
+  const old = await chrome.declarativeNetRequest.getDynamicRules();
+  await chrome.declarativeNetRequest.updateDynamicRules({
+    removeRuleIds: old.map(r => r.id),
+    addRules: blocking && sites.length ? [{
+      id: 1, priority: 1,
+      action: { type: 'redirect', redirect: { regexSubstitution: BLOCKED + '#\\1' } },
+      condition: { regexFilter: '^(.+)$', requestDomains: sites, resourceTypes: ['main_frame'] }
+    }] : []
+  });
+
+  if (blocking) {
+    for (const tab of await chrome.tabs.query({})) {
+      if (tab.url && matchesSite(tab.url, sites)) chrome.tabs.update(tab.id, { url: BLOCKED + '#' + tab.url }).catch(() => {});
+    }
+  }
+
+  await chrome.alarms.clearAll();
+  if (st.status === 'running') {
+    // The beat from the hidden page ends the phase on the second. The alarms are a backup
+    // in case the browser shuts that page down.
+    chrome.alarms.create('phase', { when: Math.max(st.endAt, Date.now() + 1000) });
+    chrome.alarms.create('badge', { periodInMinutes: 0.5 });
+  }
+  paintLive(s, st);
+  await setTicking(st.status === 'running' || !!(all.wake && !all.wake.quiet));
+}
+
+/* ---------- opening the app ---------- */
+
+async function openApp(view = 'timer', loud = false) {
+  const url = APP + '?full=1#' + view;
+  const [tab] = await chrome.tabs.query({ url: APP + '*' });
+  let win;
+  if (tab) {
+    await chrome.tabs.update(tab.id, { active: true, url });
+    win = tab.windowId;
+  } else {
+    // Open it in a normal browser window; with none open (Brave running in the background), make one.
+    const wins = await chrome.windows.getAll({ windowTypes: ['normal'] });
+    const target = wins.find(w => w.focused) || wins[0];
+    if (target) win = (await chrome.tabs.create({ windowId: target.id, url, active: true })).windowId;
+    else { await chrome.windows.create({ url, focused: true, state: 'maximized' }); return; }
+  }
+  // Bring the window to the front, even when it was minimised, and flash it in the taskbar.
+  try {
+    const w = await chrome.windows.get(win);
+    if (w.state === 'minimized') await chrome.windows.update(win, { state: loud ? 'maximized' : 'normal' });
+    await chrome.windows.update(win, { focused: true, drawAttention: loud });
+  } catch (e) {}
+}
+
+/* ---------- events ---------- */
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg.to !== 'bg') return;
+  if (msg.action === 'tick') { onTick(); return; }
+  if (msg.action === 'chime') { chime('focus', Number(msg.arg) || 0.6).then(() => reply({ ok: true })); return true; }
+  if (msg.action === 'phoneTest') {
+    getAll().then(({ settings: s }) => phone({ ...s, phone: true }, t('appName', langOf(s)), t('pTestMsg', langOf(s)), 4)).then(ok => reply({ ok }));
+    return true;
+  }
+  if (msg.action === 'open') { openApp(msg.arg).then(() => reply({ ok: true })); return true; }
+  // Reply only after blocking matches the new state, so a site opened right after is handled correctly.
+  queue(async () => {
+    const ok = await command(msg.action, msg.arg);
+    // Any real move (start, back, snooze, reset...) ends the wake-up call.
+    if (ok && msg.action !== 'task') { await chrome.storage.local.remove('wake'); chrome.notifications.clear('pp-wake'); }
+    if (ok) await sync();
+    return ok;
+  }).then(ok => reply({ ok }));
+  return true;
+});
+
+// Back at the computer: the chime stops, the come-back screen stays until you press a button.
+chrome.idle.setDetectionInterval(60);
+function onBack() {
+  queue(async () => {
+    const { wake } = await chrome.storage.local.get('wake');
+    if (wake && !wake.quiet) { await chrome.storage.local.set({ wake: { ...wake, quiet: true } }); await sync(); }
+  });
+}
+chrome.idle.onStateChanged.addListener(state => { if (state === 'active') onBack(); });
+self.__ppTest.active = onBack;
+
+chrome.commands.onCommand.addListener(name => {
+  if (name === 'toggle-timer') queue(async () => { if (await command('toggle')) await sync(); });
+});
+
+chrome.storage.onChanged.addListener((c, area) => {
+  if (area !== 'local') return;
+  if (c.wake && cache) cache.wake = c.wake.newValue || null;
+  if (c.state || c.settings) queue(sync);
+  if (c.settings) queue(async () => {
+    const { settings: s, stats } = await getAll(), k = todayKey(), e = stats[k];
+    if (e && !e.golden && e.n >= s.goal) { e.golden = true; e.goal = s.goal; await chrome.storage.local.set({ stats }); }
+  });
+});
+
+chrome.alarms.onAlarm.addListener(a => {
+  queue(async () => {
+    const { state } = await getAll();
+    if (state.status === 'running' && state.endAt <= Date.now()) await finishPhase();
+    else if (a.name === 'badge') await sync();
+  });
+});
+
+chrome.notifications.onClicked.addListener(id => {
+  openApp(id === 'pp-wake' ? 'back' : 'timer');
+  chrome.notifications.clear(id);
+});
+
+// If the computer slept through the end of a phase, finish it on wake.
+async function boot() {
+  const { state } = await getAll();
+  if (state.status === 'running' && state.endAt <= Date.now()) await finishPhase();
+  await sync();
+}
+chrome.runtime.onStartup.addListener(() => queue(boot));
+// Tabs that were open before the extension was installed or updated get the corner timer too,
+// without having to reload them.
+async function injectOverlay() {
+  for (const tab of await chrome.tabs.query({ url: ['http://*/*', 'https://*/*'] })) {
+    chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['overlay.js'] }).catch(() => {});
+  }
+}
+
+chrome.runtime.onInstalled.addListener(e => {
+  queue(boot);
+  injectOverlay();
+  if (e.reason === 'install') chrome.tabs.create({ url: APP + '?full=1&welcome=1#settings' });
+});

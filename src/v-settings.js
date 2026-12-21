@@ -1,0 +1,329 @@
+// The Settings tab.
+import { DEFAULT_SETTINGS, LIMITS, CHOICES, SUGGESTED, normDomain, isLocked, coveredBy, todayKey, ntfyBase } from './core.js';
+import { t } from './i18n.js';
+
+const X = '<svg class="i" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+const PLUS = '<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+const STEP_LBL = { focus: 'sFocusLen', short: 'sShortLen', long: 'sLongLen', interval: 'sInterval', goal: 'sGoal' };
+
+let C, lastAdded = null, commands = [];
+
+const fav = d => `<img src="${chrome.runtime.getURL('_favicon/')}?pageUrl=${encodeURIComponent('https://' + d)}&size=32" alt="">`;
+const covered = d => coveredBy(C.S.sites, d);
+
+export function init(ctx) {
+  C = ctx;
+  const { $, save, toast, ask } = ctx;
+  const q = new URLSearchParams(location.search);
+  if (q.has('welcome') && !sessionStorage.getItem('welcomeClosed')) $('welcome').hidden = false;
+  $('welcomeX').onclick = () => { $('welcome').hidden = true; sessionStorage.setItem('welcomeClosed', '1'); };
+  $('welcomeGo').onclick = () => { $('welcome').hidden = true; sessionStorage.setItem('welcomeClosed', '1'); ctx.go('timer'); };
+  // On a first install, show the setup steps from the top.
+  if (!$('welcome').hidden) $('vSettings').scrollTop = 0;
+
+  /* number steppers */
+  document.querySelectorAll('.step').forEach(st => {
+    st.innerHTML = '<button type="button" data-d="-1">−</button><input inputmode="numeric" autocomplete="off"><button type="button" data-d="1">+</button>';
+    const k = st.dataset.k, [lo, hi] = LIMITS[k], inp = st.querySelector('input');
+    const set = v => {
+      v = Math.round(Number(v));
+      if (!Number.isFinite(v)) v = C.S[k];
+      v = Math.min(hi, Math.max(lo, v));
+      inp.value = v;
+      if (v !== C.S[k]) save({ [k]: v }); else paintStep(st);
+    };
+    // Focus moves to the next multiple of 5 once it is 5 minutes or more; below that, by 1.
+    st.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const d = Number(b.dataset.d), cur = C.S[k];
+      let v = cur + d;
+      if (k === 'focus' && d > 0 && cur >= 5) v = Math.floor(cur / 5) * 5 + 5;
+      if (k === 'focus' && d < 0 && cur > 5) v = Math.ceil(cur / 5) * 5 - 5;
+      set(v);
+    });
+    inp.addEventListener('input', () => { inp.value = inp.value.replace(/[^\d]/g, '').slice(0, 3); });
+    inp.addEventListener('change', () => { if (inp.value !== '') set(inp.value); });
+    inp.addEventListener('blur', () => { if (inp.value === '') inp.value = C.S[k]; });
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'ArrowUp') { e.preventDefault(); set(C.S[k] + 1); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); set(C.S[k] - 1); }
+      if (e.key === 'Enter') { e.preventDefault(); inp.blur(); }
+    });
+  });
+
+  /* switches: during a strict focus session, settings can only get stricter */
+  document.querySelectorAll('[data-s]').forEach(el => el.onchange = () => {
+    if (isLocked(C.S, C.ST) && !el.checked && (el.id === 'blockSw' || el.id === 'strictSw')) { el.checked = true; return; }
+    // Phone alerts need a private topic name; make one the first time.
+    if (el.id === 'phoneSw' && el.checked && !C.S.ntfyTopic) { save({ phone: true, ntfyTopic: newTopic() }); return; }
+    save({ [el.dataset.s]: el.checked });
+  });
+
+  /* sites */
+  $('addForm').onsubmit = e => {
+    e.preventDefault();
+    if (!$('addIn').value.trim()) { $('addIn').focus(); return; }
+    if (addSite($('addIn').value)) $('addIn').value = '';
+  };
+  $('addIn').oninput = () => setMsg('');
+  $('vSettings').addEventListener('click', e => {
+    const rm = e.target.closest('[data-rm]'), add = e.target.closest('[data-add]'), rmq = e.target.closest('[data-rmq]');
+    if (rm && !isLocked(C.S, C.ST)) {
+      const d = rm.dataset.rm, before = C.S.sites;
+      save({ sites: before.filter(x => x !== d) }, { undo: { label: t('oRemoved', C.L, { d }), fn: () => save({ sites: before }, { toast: false }) } });
+    }
+    if (add) addSite(add.dataset.add);
+    const rml = e.target.closest('[data-rml]');
+    if (rml) {
+      const before = C.S.myLines;
+      save({ myLines: before.filter((_, i) => i !== +rml.dataset.rml) }, { undo: { label: t('oLineRemoved', C.L), fn: () => save({ myLines: before }, { toast: false }) } });
+    }
+    if (rmq) {
+      const before = C.S.myQuotes;
+      save({ myQuotes: before.filter((_, i) => i !== +rmq.dataset.rmq) }, { undo: { label: t('oQuoteRemoved', C.L), fn: () => save({ myQuotes: before }, { toast: false }) } });
+    }
+  });
+
+  /* sound */
+  $('vol').oninput = () => $('vol').style.setProperty('--v', $('vol').value * 100 + '%');
+  $('vol').onchange = () => save({ volume: Number($('vol').value) });
+  $('test').onclick = () => chrome.runtime.sendMessage({ to: 'bg', action: 'chime', arg: Number($('vol').value) });
+
+  /* phone alerts */
+  $('topicCopy').onclick = async () => { try { await navigator.clipboard.writeText(C.S.ntfyTopic); toast(t('pCopied', C.L)); } catch (e) {} };
+  $('topicNew').onclick = () => save({ ntfyTopic: newTopic() });
+  $('phoneTest').onclick = async () => {
+    $('phoneTest').disabled = true;
+    const r = await ctx.send('phoneTest');
+    $('phoneTest').disabled = false;
+    toast(r && r.ok ? t('pSent', C.L) : t('pFail', C.L));
+  };
+
+  /* how long the wake-up call lasts, and how often the phone rings again */
+  document.querySelectorAll('select[data-n]').forEach(el => el.onchange = () => save({ [el.dataset.n]: Number(el.value) }));
+  $('serverForm').onsubmit = e => {
+    e.preventDefault();
+    const v = $('serverIn').value.trim() || 'https://ntfy.sh';
+    let ok = false;
+    try { ok = /^https?:$/.test(new URL(v).protocol) && /^https?:\/\//i.test(v); } catch (x) {}
+    const m = $('serverMsg');
+    if (!ok) { m.hidden = false; m.className = 'msg err'; m.textContent = t('pServerBad', C.L); return; }
+    m.hidden = true;
+    save({ ntfyServer: ntfyBase({ ntfyServer: v }) }, { toast: false });
+    toast(t('pServerOk', C.L));
+  };
+  $('serverIn').oninput = () => { $('serverMsg').hidden = true; };
+
+  /* your come-back messages */
+  $('lineIn').oninput = () => { $('lineAdd').disabled = !$('lineIn').value.trim(); };
+  $('lineForm').onsubmit = e => {
+    e.preventDefault();
+    const v = $('lineIn').value.replace(/\s+/g, ' ').trim();
+    if (!v) { $('lineIn').focus(); return; }
+    if (C.S.myLines.includes(v)) { toast(t('oLineDup', C.L)); return; }
+    save({ myLines: [...C.S.myLines, v].slice(-50) });
+    $('lineIn').value = ''; $('lineAdd').disabled = true; $('lineIn').focus();
+  };
+
+  /* timer on websites */
+  $('overlayPos').onchange = () => save({ overlayPos: $('overlayPos').value });
+
+  /* quotes */
+  $('qIn').oninput = paintQCount;
+  $('qlang').onchange = () => save({ quoteLang: $('qlang').value });
+  $('qForm').onsubmit = e => {
+    e.preventDefault();
+    const q = $('qIn').value.trim().replace(/^["“”']+|["“”']+$/g, '').trim(), a = $('aIn').value.trim();
+    if (!q) { $('qIn').focus(); return; }
+    if (C.S.myQuotes.some(x => x.q === q)) { toast(t('oQuoteDup', C.L)); return; }
+    save({ myQuotes: [...C.S.myQuotes, { q, a }] });
+    $('qIn').value = $('aIn').value = '';
+    paintQCount();
+    $('qIn').focus();
+  };
+
+  /* shortcuts */
+  const loadKeys = () => chrome.commands.getAll().then(c => { commands = c; if (C.S) paintKeys(); });
+  loadKeys();
+  addEventListener('focus', loadKeys);
+  $('keysChange').onclick = () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
+
+  /* general */
+  $('lang').onchange = () => save({ lang: $('lang').value });
+  $('clearStats').onclick = async () => {
+    if (await ask(t('sResetStats', C.L), t('confirmStats', C.L), t('oClear', C.L))) { await chrome.storage.local.set({ stats: {} }); toast(t('oCleared', C.L)); }
+  };
+  $('resetAll').onclick = async () => {
+    if (!(await ask(t('sResetAll', C.L), t('confirmAll', C.L), t('oReset', C.L)))) return;
+    // Your quotes and language stay. A running strict session keeps its locks.
+    const keep = { myQuotes: C.S.myQuotes, myLines: C.S.myLines, lang: C.S.lang, ntfyTopic: C.S.ntfyTopic, ntfyServer: C.S.ntfyServer };
+    if (isLocked(C.S, C.ST)) Object.assign(keep, { sites: [...new Set([...DEFAULT_SETTINGS.sites, ...C.S.sites])], block: true, strict: true });
+    await chrome.storage.local.set({ settings: { ...DEFAULT_SETTINGS, ...keep } });
+    toast(t('oResetDone', C.L));
+  };
+
+  /* backup */
+  $('exportBtn').onclick = async () => {
+    const { settings = {}, stats = {} } = await chrome.storage.local.get(['settings', 'stats']);
+    const blob = new Blob([JSON.stringify({ app: 'pixel-pomodoro', version: 1, saved: new Date().toISOString(), settings, stats }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `pixel-pomodoro-backup-${todayKey()}.json`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast(t('expDone', C.L));
+  };
+  // A file picker closes the popup, so restoring happens in the full page.
+  $('importBtn').onclick = () => {
+    if (!ctx.full) { chrome.tabs.create({ url: chrome.runtime.getURL('app.html?full=1&at=backup#settings') }); window.close(); return; }
+    $('importFile').click();
+  };
+  $('importFile').onchange = async () => {
+    const f = $('importFile').files[0];
+    $('importFile').value = '';
+    if (!f) return;
+    let data;
+    try { data = cleanBackup(JSON.parse(await f.text())); } catch (e) { data = null; }
+    if (!data) { toast(t('impBad', C.L)); return; }
+    if (!(await ask(t('impAsk', C.L), t('impBody', C.L), t('impYes', C.L)))) return;
+    const { stats = {} } = await chrome.storage.local.get('stats');
+    for (const [k, e] of Object.entries(data.stats)) if (!stats[k] || e.n > stats[k].n) stats[k] = e;
+    let settings = { ...DEFAULT_SETTINGS, ...data.settings };
+    if (isLocked(C.S, C.ST)) settings = { ...settings, block: true, strict: true, sites: [...new Set([...C.S.sites, ...settings.sites])] };
+    await chrome.storage.local.set({ settings, stats });
+    toast(t('impDone', C.L));
+  };
+  if (q.get('at') === 'backup') setTimeout(() => {
+    const r = $('importBtn').closest('.row');
+    r.scrollIntoView({ block: 'center' });
+    r.animate([{ background: 'rgba(255,194,102,.12)' }, { background: 'transparent' }], { duration: 1800 });
+  }, 300);
+}
+
+// A long random topic name, so nobody can guess it and read or send your alerts.
+function newTopic() {
+  const a = 'abcdefghijkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(14));
+  return 'pixel-pomodoro-' + [...r].map(x => a[x % a.length]).join('');
+}
+
+// Keeps only known settings with the right types, so a bad file can't break the app.
+function cleanBackup(raw) {
+  if (!raw || raw.app !== 'pixel-pomodoro' || typeof raw.settings !== 'object' || typeof raw.stats !== 'object') return null;
+  const s = {};
+  for (const [k, def] of Object.entries(DEFAULT_SETTINGS)) {
+    const v = raw.settings[k];
+    if (v === undefined) continue;
+    if (LIMITS[k]) { if (Number.isFinite(v)) s[k] = Math.min(LIMITS[k][1], Math.max(LIMITS[k][0], Math.round(v))); }
+    else if (k === 'sites') { if (Array.isArray(v)) s.sites = [...new Set(v.map(normDomain).filter(Boolean))].slice(0, 500); }
+    else if (k === 'myQuotes') { if (Array.isArray(v)) s.myQuotes = v.filter(x => x && typeof x.q === 'string' && x.q.trim()).slice(0, 200).map(x => ({ q: x.q.slice(0, 240), a: typeof x.a === 'string' ? x.a.slice(0, 60) : '' })); }
+    else if (CHOICES[k]) { if (CHOICES[k].includes(v)) s[k] = v; }
+    else if (k === 'myLines') { if (Array.isArray(v)) s.myLines = [...new Set(v.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 140)))].slice(0, 50); }
+    else if (k === 'ntfyServer') { if (typeof v === 'string') s.ntfyServer = ntfyBase({ ntfyServer: v }); }
+    else if (k === 'volume') { if (Number.isFinite(v)) s.volume = Math.min(1, Math.max(0, v)); }
+    else if (typeof v === typeof def) s[k] = v;
+  }
+  const stats = {};
+  for (const [k, e] of Object.entries(raw.stats)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !e || !Number.isFinite(e.n) || !Number.isFinite(e.ms) || e.n < 0) continue;
+    const x = { n: Math.round(e.n), ms: Math.max(0, e.ms) };
+    if (e.golden) { x.golden = true; if (Number.isFinite(e.goal)) x.goal = e.goal; }
+    if (e.tasks && typeof e.tasks === 'object') x.tasks = Object.fromEntries(Object.entries(e.tasks).filter(([n, c]) => typeof n === 'string' && Number.isFinite(c)).slice(0, 50).map(([n, c]) => [n.slice(0, 60), c]));
+    stats[k] = x;
+  }
+  return { settings: s, stats };
+}
+
+// Fills a dropdown in the current language and selects the saved value.
+function fillSelect(el, values, label, cur) {
+  const html = values.map(v => `<option value="${v}">${C.esc(label(v))}</option>`).join('');
+  if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+  el.value = String(values.includes(cur) ? cur : values[0]);
+}
+
+function setMsg(text, kind) { const m = C.$('addMsg'); m.hidden = !text; m.textContent = text || ''; m.className = 'msg ' + (kind || ''); }
+
+function addSite(raw) {
+  const d = normDomain(raw);
+  if (!d) { setMsg(t('sBadSite', C.L), 'err'); return false; }
+  const c = covered(d);
+  if (c) { setMsg(c === d ? t('oAlready', C.L, { d }) : t('oCovered', C.L, { d, c }), 'info'); return true; }
+  // Adding a parent domain replaces the subdomains it now covers.
+  lastAdded = d;
+  setMsg('');
+  C.save({ sites: [...C.S.sites.filter(x => !x.endsWith('.' + d)), d] });
+  return true;
+}
+
+function paintStep(st) {
+  const { S, L } = C, k = st.dataset.k, [lo, hi] = LIMITS[k], inp = st.querySelector('input'), [minus, plus] = st.querySelectorAll('button');
+  if (document.activeElement !== inp) inp.value = S[k];
+  minus.disabled = S[k] <= lo; plus.disabled = S[k] >= hi;
+  const name = t(STEP_LBL[k], L);
+  inp.setAttribute('aria-label', name);
+  minus.setAttribute('aria-label', name + ' −'); plus.setAttribute('aria-label', name + ' +');
+}
+
+function paintQCount() {
+  const n = C.$('qIn').value.trim().length;
+  C.$('qAdd').disabled = n === 0;
+  C.$('qCount').textContent = n ? `${n} / 240` : '';
+}
+
+function paintKeys() {
+  const { $, L, esc } = C;
+  const name = { _execute_action: 'kOpen', 'toggle-timer': 'kToggle' };
+  $('keys').innerHTML = commands.filter(c => name[c.name]).map(c =>
+    `<div class="key"><span>${esc(t(name[c.name], L))}</span>${c.shortcut ? `<kbd>${esc(c.shortcut)}</kbd>` : `<kbd class="none">${esc(t('kNotSet', L))}</kbd>`}</div>`).join('')
+    + `<div class="key"><span>${esc(t('kSpace', L))}</span><kbd>${esc(t('kSpaceKey', L))}</kbd></div>`;
+}
+
+export function paint(ctx) {
+  const { $, S, ST, L, esc } = ctx;
+  const locked = isLocked(S, ST);
+
+  document.querySelectorAll('.step').forEach(paintStep);
+  $('applyNote').hidden = ST.status === 'idle';
+  document.querySelectorAll('[data-s]').forEach(el => { el.checked = !!S[el.dataset.s]; });
+
+  $('lockNote').hidden = !locked;
+  $('blockSw').disabled = locked && S.block;
+  $('strictSw').disabled = locked;
+  $('blockRow').classList.toggle('off', locked && S.block);
+  $('strictRow').classList.toggle('off', locked);
+
+  $('siteCount').textContent = S.sites.length;
+  $('sites').innerHTML = S.sites.length
+    ? S.sites.map(d => `<span class="chip${d === lastAdded ? ' new' : ''}">${fav(d)}<span>${esc(d)}</span>${locked ? '' : `<button class="x" data-rm="${esc(d)}" aria-label="${esc(t('remove', L) + ' ' + d)}" title="${esc(t('remove', L))}">${X}</button>`}</span>`).join('')
+    : `<span class="empty">${esc(t('none', L))}</span>`;
+  lastAdded = null;
+  const left = SUGGESTED.filter(d => !covered(d));
+  $('suggest').innerHTML = left.length
+    ? left.map(d => `<button class="chip add" data-add="${esc(d)}">${PLUS}${esc(d)}</button>`).join('')
+    : `<span class="empty">${esc(t('oAllAdded', L))}</span>`;
+
+  $('vol').value = S.volume; $('vol').style.setProperty('--v', S.volume * 100 + '%');
+  $('vol').disabled = $('test').disabled = !S.sound;
+  $('volRow').classList.toggle('dis', !S.sound);
+
+  $('phoneSetup').hidden = $('phoneMore').hidden = !S.phone;
+  $('topic').textContent = S.ntfyTopic;
+  fillSelect($('wakeFor'), CHOICES.wakeFor, n => t('nMin', L, { n }), S.wakeFor);
+  fillSelect($('phoneEvery'), CHOICES.phoneEvery, n => n === 0 ? t('pNever', L) : n === 1 ? t('pEvery1', L) : t('pEvery', L, { n }), S.phoneEvery);
+  fillSelect($('phoneMax'), CHOICES.phoneMax, n => n === 1 ? t('pTimes1', L) : t('pTimes', L, { n }), S.phoneMax);
+  $('wakeFor').disabled = !S.wake; $('wakeForRow').classList.toggle('dis', !S.wake);
+  $('phoneMax').disabled = !S.phoneEvery;
+  if (document.activeElement !== $('serverIn')) $('serverIn').value = ntfyBase(S) === 'https://ntfy.sh' ? '' : ntfyBase(S);
+  $('myLines').innerHTML = S.myLines.length
+    ? S.myLines.map((l, i) => `<div class="qi"><p dir="auto">${esc(l)}</p><button class="ic" data-rml="${i}" aria-label="${esc(t('remove', L))}" title="${esc(t('remove', L))}">${X}</button></div>`).join('')
+    : `<span class="empty">${esc(t('oNoLines', L))}</span>`;
+  $('onlyMineRow').hidden = !S.myLines.length;
+
+  $('overlayPos').value = S.overlayPos;
+  $('overlayPos').disabled = !S.overlay;
+  $('posRow').classList.toggle('dis', !S.overlay);
+
+  $('qlang').value = S.quoteLang; $('lang').value = S.lang;
+  $('myq').innerHTML = S.myQuotes.length
+    ? S.myQuotes.map((q, i) => `<div class="qi"><p dir="auto">${esc(q.q)}${q.a ? `<small>— ${esc(q.a)}</small>` : ''}</p><button class="ic" data-rmq="${i}" aria-label="${esc(t('remove', L))}" title="${esc(t('remove', L))}">${X}</button></div>`).join('')
+    : `<span class="empty">${esc(t('oNoQuotes', L))}</span>`;
+  paintQCount();
+  paintKeys();
+}

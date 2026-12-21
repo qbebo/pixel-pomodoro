@@ -1,0 +1,178 @@
+# Pixel Pomodoro: Chrome Web Store listing
+
+Copy each part into the matching field of the Developer Dashboard.
+
+---
+
+## 1. Package
+
+Upload `dist/Pixel-Pomodoro-<version>.zip`. Make it with `python tools/build_zip.py`.
+
+## 2. Store listing tab
+
+**Category:** Productivity → Workflow & Planning
+**Language:** English (then add Arabic, see section 6)
+
+**Title and summary:** these come from the zip itself (Pixel Pomodoro, and the short description).
+
+**Description (English):**
+
+```
+Pixel Pomodoro is a focus timer with a pixel tomato that fills in as you work. Focus in short sessions, take real breaks, and watch your garden grow.
+
+FOCUS WITH A TOMATO
+• Pick your focus, short break and long break times.
+• A pixel tomato fills in, pixel by pixel, as the minutes pass.
+• Live countdown on the toolbar icon, plus an optional small timer in the corner of every website.
+• Name what you're working on, and see it in your history.
+• Keyboard shortcuts: open the timer, or start and pause from any tab.
+
+BLOCK DISTRACTIONS WHILE YOU FOCUS
+• Facebook, Instagram, TikTok, X, Reddit and more are blocked during focus and open again on your break.
+• Add or remove any site, or block the site you're on with one click.
+• YouTube is not blocked unless you add it, because many people study with it.
+• Opening a blocked site shows a motivating quote instead. Add your own quotes too.
+• Strict mode: once focus starts, it can't be paused or skipped.
+
+COME BACK FROM BREAKS
+• A heads-up 1 minute before a break ends.
+• If you're away from the computer when a break ends, a come-back screen opens with how long you've been away, today's goal and your streak, and the chime repeats louder until you return.
+• Focus waits for you instead of counting minutes you aren't working.
+• Snooze for 5 minutes, once.
+• Optional phone alerts through the free ntfy app (Android and iPhone), repeated on your schedule until you're back.
+• Write your own come-back messages.
+
+GROW YOUR GARDEN
+• Every finished focus session grows a tomato.
+• Reach your daily goal to earn a golden tomato and keep your streak.
+• A 6-month calendar and a list of your recent days.
+
+MADE FOR EVERYONE
+• English and Arabic, with full right-to-left layout.
+• Backup and restore your settings and progress.
+• Works in Chrome, Brave, Edge and other Chromium browsers.
+
+PRIVATE BY DESIGN
+Everything stays on your device. No account, no tracking, no ads. Phone alerts are off unless you turn them on, and then only the alert text is sent to the ntfy server you choose.
+```
+
+**Images** (in the `store/images` folder):
+
+| Field | File |
+|---|---|
+| Store icon (128×128) | `store-icon-128.png` |
+| Screenshots (1280×800, in this order) | `screenshot-1-en.png` … `screenshot-5-en.png` |
+| Small promo tile (440×280) | `promo-small-440x280-en.png` |
+| Marquee promo tile (1400×560) | `promo-marquee-1400x560-en.png` |
+
+**Additional fields:**
+- Official URL: leave empty
+- Homepage URL: https://github.com/qbebo/pixel-pomodoro
+- Support URL: leave empty (the store's support tab is used)
+- Mature content: No
+
+## 3. Privacy tab
+
+**Single purpose description:**
+
+```
+A Pomodoro focus timer. It times focus sessions and breaks, blocks the sites the user chooses during focus, and helps the user come back to work when a break ends.
+```
+
+**Permission justifications:**
+
+| Permission | Justification |
+|---|---|
+| storage | Saves the user's settings, the timer's state and their focus history on the device. |
+| alarms | Ends focus sessions and breaks on time when the popup is closed. |
+| notifications | Tells the user when a focus session or break ends, and gives a heads-up 1 minute before a break ends. |
+| offscreen | Plays the timer chime and runs a one-second clock that updates the countdown on the toolbar icon. |
+| declarativeNetRequest | During focus, redirects the sites on the user's block list to the extension's block page. |
+| tabs | Finds the extension's own page to reuse it instead of opening duplicates, sends tabs already open on a blocked site to the block page when focus starts, and offers to block the site in the current tab. |
+| favicon | Shows each site's icon next to it in the blocked sites list. |
+| idle | Checks whether the user is at the computer when a break ends, so the wake-up call only rings when they are away. |
+| scripting | Adds the small on-page timer to tabs that were already open when the extension was installed or updated. |
+| Host permission (all sites) | The user can block any website, so redirecting needs access to all sites. The optional on-page timer shows on any website. Optional phone alerts are sent to the ntfy server the user chooses (ntfy.sh by default, or their own server). The extension does not read page content. |
+
+**Remote code:** No, I am not using remote code.
+
+**Data usage:** tick none of the data types. The developer does not collect or receive any user data. Everything is stored locally. Phone alerts are optional and only send alert text, chosen by the user, to the ntfy server they pick.
+
+Tick all three certifications:
+- I do not sell or transfer user data to third parties, apart from the approved use cases
+- I do not use or transfer user data for purposes that are unrelated to my item's single purpose
+- I do not use or transfer user data to determine creditworthiness or for lending purposes
+
+**Privacy policy URL:**
+
+```
+https://qbebo.github.io/pixel-pomodoro/privacy.html
+```
+
+The page is `docs/privacy.html` in this repo. Edit it and push, and the live page updates.
+
+## 4. Distribution tab
+
+- Visibility: **Public**
+- Regions: All regions
+
+## 5. Test instructions (optional)
+
+```
+No account or setup is needed. Click the toolbar icon and press Start. Facebook, Instagram and TikTok are blocked during focus. To see the come-back screen quickly: Settings → Timer → set Short break to 1 minute, start a break, and do not touch the mouse or keyboard for one minute before it ends.
+```
+
+## 6. Arabic listing
+
+In the Store listing tab, add the language **Arabic**. The title and summary come from the zip. Use:
+
+**Description (Arabic):**
+
+```
+بيكسل بومودورو مؤقت تركيز تكتمل فيه طماطمة بيكسل كلما عملت. ركّز في جلسات قصيرة، وخذ استراحات حقيقية، وشاهد حديقتك تكبر.
+
+ركّز مع طماطمة
+• اختر مدة التركيز والاستراحة القصيرة والطويلة.
+• تكتمل طماطمة البيكسل بيكسلًا بعد بيكسل مع مرور الدقائق.
+• عدّ تنازلي مباشر على أيقونة الإضافة، ومؤقت صغير اختياري في ركن كل موقع.
+• اكتب ما تعمل عليه وشاهده في سجلك.
+• اختصارات لوحة المفاتيح لفتح المؤقت أو بدئه وإيقافه من أي تبويب.
+
+احظر المشتتات وقت التركيز
+• فيسبوك وإنستجرام وتيك توك وإكس وريديت وغيرها تُحظر وقت التركيز وتُفتح في الاستراحة.
+• أضف أي موقع أو احذفه، أو احظر الموقع الذي أنت فيه بضغطة واحدة.
+• يوتيوب غير محظور إلا إذا أضفته، لأن كثيرين يذاكرون به.
+• عند فتح موقع محظور يظهر اقتباس محفّز بدلًا منه، ويمكنك إضافة اقتباساتك.
+• الوضع الصارم: بعد بدء التركيز لا يمكن إيقافه أو تخطيه.
+
+ارجع من الاستراحة
+• تنبيه قبل نهاية الاستراحة بدقيقة.
+• إن كنت بعيدًا عن الجهاز عند نهاية الاستراحة، تُفتح شاشة عودة تعرض مدة غيابك وهدف اليوم وسلسلتك، وتتكرر النغمة بصوت أعلى حتى تعود.
+• التركيز ينتظرك بدل أن يحسب دقائق لا تعمل فيها.
+• أجّل 5 دقائق، مرة واحدة فقط.
+• تنبيهات اختيارية على هاتفك عبر تطبيق ntfy المجاني، تتكرر حسب اختيارك حتى تعود.
+• اكتب رسائل العودة الخاصة بك.
+
+ازرع حديقتك
+• كل جلسة تركيز تكملها تزرع طماطمة.
+• حقق هدفك اليومي لتربح طماطمة ذهبية وتحافظ على سلسلتك.
+• تقويم لآخر 6 أشهر وقائمة بأيامك الأخيرة.
+
+للجميع
+• بالعربية والإنجليزية، مع اتجاه كامل من اليمين لليسار.
+• نسخ احتياطي واستعادة للإعدادات والتقدّم.
+• يعمل على كروم وبريف وإيدج ومتصفحات كروميوم الأخرى.
+
+خصوصيتك أولًا
+كل شيء يبقى على جهازك. بلا حساب ولا تتبّع ولا إعلانات. تنبيهات الهاتف متوقفة إلا إذا فعّلتها، وعندها يُرسل نص التنبيه فقط إلى خادم ntfy الذي تختاره.
+```
+
+**Images:** `screenshot-1-ar.png` … `screenshot-5-ar.png`, `promo-small-440x280-ar.png`, `promo-marquee-1400x560-ar.png`.
+
+---
+
+## Updating later
+
+1. Change the code and raise `version` in `manifest.json` (for example 1.3.0 → 1.3.1).
+2. Run `python tools/build_zip.py`, then upload the new zip from `dist/` under **Package → Upload new package**.
+3. Submit for review. After approval, everyone who installed it gets the update on their own within a few hours.

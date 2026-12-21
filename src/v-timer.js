@@ -1,0 +1,135 @@
+// The Timer tab: the pixel tomato, the clock, the controls and today's goal.
+import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy } from './core.js';
+import { t, fmtSpent } from './i18n.js';
+import { TOMATO, CUP, FLAME, drawArt, drawDigits, drawSprite, prep } from './sprites.js';
+import { pickQuote, isArabic } from './quotes.js';
+
+let C, lastDigits = '', lastPhase = null, wasRunning = false, quote = null, here = '';
+
+export function init(ctx) {
+  C = ctx;
+  const { $, send } = ctx;
+  drawSprite(prep($('flame'), 14, 18), FLAME, 0, 0, 2);
+  $('quote').hidden = !ctx.full;
+
+  $('main').onclick = () => send(C.ST.status === 'running' ? 'pause' : 'start');
+  $('reset').onclick = () => send('reset');
+  $('skip').onclick = () => send('skip');
+  $('phases').onclick = e => { const b = e.target.closest('[data-p]'); if (b && !b.disabled) send('phase', b.dataset.p); };
+  $('toGarden').onclick = () => ctx.go('garden');
+
+  // What you are working on: saved when you press Enter or leave the field.
+  const task = $('task');
+  const saveTask = () => { if (task.value.trim() !== (C.ST.task || '')) send('task', task.value); };
+  task.addEventListener('change', saveTask);
+  task.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); saveTask(); task.blur(); }
+    if (e.key === 'Escape') { task.value = C.ST.task || ''; task.blur(); }
+  });
+
+  // One click to block the site you were on when you opened the popup.
+  if (!ctx.full) chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+    try { const u = new URL(tab && tab.url); if (/^https?:$/.test(u.protocol)) here = normDomain(u.hostname); } catch (e) {}
+    if (C.S) paint(C);
+  });
+  $('blockThis').onclick = () => {
+    const d = here, before = C.S.sites;
+    if (!d || coveredBy(before, d)) return;
+    C.save({ sites: [...before.filter(x => !x.endsWith('.' + d)), d] }, { undo: { label: t('oAdded', C.L, { d }), fn: () => C.save({ sites: before }, { toast: false }) } });
+  };
+
+  requestAnimationFrame(frame);
+}
+
+export function paint(ctx) {
+  const { $, S, ST, STATS, L } = ctx;
+  const idle = ST.status === 'idle', running = ST.status === 'running', locked = isLocked(S, ST);
+
+  const order = ['focus', 'short', 'long'];
+  $('phases').style.setProperty('--i', order.indexOf(ST.phase));
+  $('phases').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.p === ST.phase); b.disabled = !idle; });
+
+  $('main').textContent = running ? t('pause', L) : ST.status === 'paused' ? t('resume', L) : t('start', L);
+  $('main').disabled = running && locked;
+  $('reset').disabled = locked || idle;
+  $('skip').disabled = locked;
+  $('strict').hidden = !locked;
+
+  const isFocus = ST.phase === 'focus';
+  $('label').textContent = ST.status === 'paused' ? t('paused', L) : running ? t(isFocus ? 'focusing' : 'onBreak', L) : t(isFocus ? 'readyFocus' : 'readyBreak', L);
+  $('led').className = 'led' + (running ? ' on' : '');
+
+  // One square per session until the long break.
+  const done = ST.cycle % S.interval;
+  $('dots').innerHTML = Array.from({ length: S.interval }, (_, i) =>
+    `<i class="${i < done || (ST.phase === 'long' && i < S.interval) ? 'on' : i === done && isFocus && !idle ? 'now' : ''}"></i>`).join('');
+  $('dots').title = t('session', L, { n: Math.min(done + 1, S.interval), m: S.interval });
+
+  const task = $('task');
+  if (document.activeElement !== task) task.value = ST.task || '';
+  $('taskBox').classList.toggle('set', !!ST.task);
+
+  const today = sumDays(STATS, 1), golden = !!(STATS[todayKey()] && STATS[todayKey()].golden);
+  $('todayN').textContent = golden ? t('goalDone', L) : t('goalOf', L, { n: today.n, m: S.goal });
+  $('todayT').textContent = t('today', L) + ' · ' + fmtSpent(today.ms, L);
+  $('gbar').className = 'gbar' + (golden ? ' gold' : '');
+  $('gbar').innerHTML = Array.from({ length: S.goal }, (_, i) => `<i class="${i < today.n ? 'on' : ''}"></i>`).join('');
+  const sk = streaks(STATS);
+  $('streak').className = 'streak' + (sk.cur ? '' : ' zero');
+  $('streakN').textContent = sk.cur;
+  $('streak').title = t('streakTip', L, { d: sk.cur });
+
+  const blocking = isBlocking(S, ST);
+  $('blk').textContent = !S.block ? t('blockingOff', L) : blocking ? t('blockingOn', L, { n: S.sites.length }) : !isFocus && !idle ? t('breakOpen', L) : t('blockingIdle', L);
+  $('blkLed').className = 'led' + (blocking ? ' on' : '');
+  const canBlock = here && !coveredBy(S.sites, here);
+  $('blockThis').hidden = !canBlock;
+  if (canBlock) { $('blockThis').textContent = '+ ' + t('blockThis', L, { d: here }); $('blockThis').title = t('blockThis', L, { d: here }); }
+
+  if (ctx.full && (!quote || lastPhase !== ST.phase)) {
+    quote = pickQuote(S, L, quote);
+    const q = $('quote');
+    q.textContent = '';
+    q.dir = isArabic(quote.q) ? 'rtl' : 'ltr';
+    q.append('“' + quote.q + '”');
+    if (quote.a) { const s = document.createElement('small'); s.textContent = quote.a; q.append(s); }
+  }
+  if (lastPhase && lastPhase !== ST.phase && wasRunning) {
+    $('stage').classList.remove('done'); void $('stage').offsetWidth; $('stage').classList.add('done');
+  }
+  lastPhase = ST.phase; wasRunning = running;
+  lastDigits = '';
+  draw(); // right away, so the layout never waits for the next animation frame
+}
+
+function frame() {
+  draw();
+  requestAnimationFrame(frame);
+}
+
+function draw() {
+  if (C.S) {
+    const { $, S, ST, L } = C, now = Date.now();
+    const txt = fmtClock(timeLeft(ST, S, now));
+    if (!$('vTimer').hidden) {
+      const dur = ST.duration || phaseDuration(ST.phase, S), p = progress(ST, S, now);
+      drawArt($('art'), ST.phase === 'focus' ? TOMATO : CUP, p, dur, { cell: C.full ? 12 : 6 });
+      $('stage').style.setProperty('--p', p.toFixed(3));
+      if (txt !== lastDigits) {
+        drawDigits($('time'), txt, getComputedStyle(document.body).getPropertyValue('--text').trim() || '#F8F1E9', C.full ? 8 : 5);
+        lastDigits = txt;
+        setTitle();
+      }
+    }
+  }
+}
+
+// The tab title counts down too, so you can see it from other tabs. A timer keeps it
+// going while this tab is in the background, where animation frames stop.
+function setTitle() {
+  if (!C.S) return;
+  const { S, ST, L } = C;
+  const title = ST.status === 'idle' ? t('appName', L) : fmtClock(timeLeft(ST, S)) + ' · ' + (ST.task || t(ST.phase, L));
+  if (document.title !== title) document.title = title;
+}
+setInterval(setTitle, 1000);
