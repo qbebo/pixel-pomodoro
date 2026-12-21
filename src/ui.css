@@ -1,3 +1,9 @@
+/* Registered colours can fade, so the whole page eases from tomato to mint when a break starts. */
+@property --acc{syntax:'<color>';inherits:true;initial-value:#FF5B4A}
+@property --acc2{syntax:'<color>';inherits:true;initial-value:#E2392C}
+@property --btn1{syntax:'<color>';inherits:true;initial-value:#DA3A2C}
+@property --btn2{syntax:'<color>';inherits:true;initial-value:#D3352A}
+@property --btn3{syntax:'<color>';inherits:true;initial-value:#C02C20}
 :root{
   --bg:#110C0B; --bg2:#1A1311;
   --card:rgba(255,238,224,.035); --card2:rgba(255,238,224,.065);
@@ -20,7 +26,7 @@ body{font-family:var(--font);color:var(--text);font-size:14px;line-height:1.5;-w
   background:
     radial-gradient(120% 70% at 50% -10%,color-mix(in srgb,var(--acc) 15%,transparent),transparent 62%),
     var(--bg);
-  transition:background .8s var(--ease)}
+  transition:background .8s var(--ease),--acc .6s var(--ease),--acc2 .6s var(--ease),--btn1 .6s var(--ease),--btn2 .6s var(--ease),--btn3 .6s var(--ease)}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.07;mix-blend-mode:overlay;z-index:0;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 body>*{position:relative;z-index:1}
@@ -102,3 +108,9 @@ select.field option{background:#1A1311}
 .sw input:focus-visible+span{outline:2px solid var(--text);outline-offset:2px}
 .sw input:disabled{cursor:not-allowed}
 .sw input:disabled+span{opacity:.45}
+
+/* Reduced motion: nothing moves, but fades and colour changes stay so state changes are still visible. */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-property:opacity,color,background-color,border-color!important;transition-duration:.2s!important;scroll-behavior:auto!important}
+  .toast,.toast.show{transform:translate(-50%,0)!important}
+}

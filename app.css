@@ -232,7 +232,7 @@ body:not(.full) .time.gold .step{max-width:200px;margin:0 auto;width:100%}
 .toast .btn{height:30px}
 dialog{margin:auto;border:1px solid var(--line2);border-radius:20px;background:#1C1512;color:var(--text);padding:22px;width:min(420px,calc(100% - 28px));box-shadow:0 30px 80px -20px rgba(0,0,0,.8)}
 dialog::backdrop{background:rgba(5,3,2,.6);backdrop-filter:blur(3px)}
-dialog[open]{animation:dlg .3s var(--spring)}
+dialog[open]{animation:dlg .25s var(--out)}
 @keyframes dlg{from{transform:scale(.94);opacity:0}}
 dialog h3{font-family:var(--display);font-size:18px;margin-bottom:6px}
 dialog p{color:var(--muted)}
@@ -312,6 +312,6 @@ section.card .note.top{margin-top:6px}
   body.full .dayrow .row2,body.full .dayrow .tasks{grid-column:1/-1}
   body.full .dayrow .n{order:2}body.full .dayrow .row2{order:3}body.full .dayrow .tasks{order:4}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* reduced motion: see src/ui.css */
 /* a second hint under a setting starts on its own line */
 #overlayAsk{display:block;margin-top:6px}

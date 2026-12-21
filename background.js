@@ -149,7 +149,8 @@ async function alertUser(ended, n, s, goalStreak) {
   if (s.sound) chime(ended.phase === 'focus' ? 'focus' : 'break', s.volume);
 }
 
-const notify = (title, message) => chrome.notifications.create('pp-' + Date.now(), { type: 'basic', iconUrl: 'icons/128.png', title, message, priority: 2 });
+// One timer notification at a time: a new one replaces the old one instead of piling up.
+const notify = (title, message) => chrome.notifications.create('pp-phase', { type: 'basic', iconUrl: 'icons/128.png', title, message, priority: 2 });
 
 /* ---------- the hidden page: chime and the one-second beat ---------- */
 
@@ -356,6 +357,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     const ok = await command(msg.action, msg.arg);
     // Any real move (start, back, snooze, reset...) ends the wake-up call.
     if (ok && msg.action !== 'task') { await chrome.storage.local.remove('wake'); chrome.notifications.clear('pp-wake'); }
+    // Once you start or skip ahead, the old "time's up" notes are done with.
+    if (ok && ['start', 'skip', 'back', 'snooze'].includes(msg.action)) { chrome.notifications.clear('pp-phase'); chrome.notifications.clear('pp-warn'); }
     if (ok) await sync();
     return ok;
   }).then(ok => reply({ ok }));
@@ -374,7 +377,7 @@ chrome.idle.onStateChanged.addListener(state => { if (state === 'active') onBack
 self.__ppTest.active = onBack;
 
 chrome.commands.onCommand.addListener(name => {
-  if (name === 'toggle-timer') queue(async () => { if (await command('toggle')) await sync(); });
+  if (name === 'toggle-timer') queue(async () => { if (await command('toggle')) { chrome.notifications.clear('pp-phase'); chrome.notifications.clear('pp-warn'); await sync(); } });
 });
 
 chrome.storage.onChanged.addListener((c, area) => {

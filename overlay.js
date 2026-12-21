@@ -29,10 +29,11 @@
     host.style.cssText = 'all:initial;position:fixed;z-index:2147483646;';
     root = host.attachShadow({ mode: 'closed' });
     root.innerHTML = `<style>
+      @media (prefers-reduced-motion:reduce){*{transition-property:opacity!important}}
       :host{all:initial}
       .w{display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 10px;border-radius:12px;background:rgba(22,15,13,.9);color:#F8F1E9;
         font:600 13px/1 "Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,"Noto Sans","Geeza Pro","Noto Sans Arabic",system-ui,sans-serif;box-shadow:0 10px 30px -8px rgba(0,0,0,.55),0 0 0 1px rgba(255,236,220,.12);
-        backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);user-select:none;opacity:.88;transition:opacity .2s,transform .25s cubic-bezier(.34,1.56,.64,1)}
+        backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);user-select:none;opacity:.88;transition:opacity .2s,transform .25s cubic-bezier(.22,1,.36,1)}
       .w:hover{opacity:1}
       .w.rtl{direction:rtl;padding:0 10px 0 6px}
       .d{width:9px;height:9px;border-radius:2px;background:var(--c);box-shadow:0 0 8px var(--c);flex:none}

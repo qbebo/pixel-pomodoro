@@ -4,7 +4,8 @@ import { t, fmtSpent } from './i18n.js';
 import { TOMATO, CUP, FLAME, drawArt, drawDigits, drawSprite, prep } from './sprites.js';
 import { pickQuote, isArabic } from './quotes.js';
 
-let C, lastDigits = '', lastPhase = null, wasRunning = false, quote = null, here = '';
+let C, lastDigits = '', lastPhase = null, wasRunning = false, quote = null, here = '', lastArt = '';
+const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function init(ctx) {
   C = ctx;
@@ -98,7 +99,7 @@ export function paint(ctx) {
     $('stage').classList.remove('done'); void $('stage').offsetWidth; $('stage').classList.add('done');
   }
   lastPhase = ST.phase; wasRunning = running;
-  lastDigits = '';
+  lastDigits = ''; lastArt = '';
   draw(); // right away, so the layout never waits for the next animation frame
 }
 
@@ -113,8 +114,14 @@ function draw() {
     const txt = fmtClock(timeLeft(ST, S, now));
     if (!$('vTimer').hidden) {
       const dur = ST.duration || phaseDuration(ST.phase, S), p = progress(ST, S, now);
-      drawArt($('art'), ST.phase === 'focus' ? TOMATO : CUP, p, dur, { cell: C.full ? 12 : 6 });
-      $('stage').style.setProperty('--p', p.toFixed(3));
+      // While running, the newest pixels pop in and the next one glows, so draw every frame.
+      // Otherwise the picture doesn't change: draw it once, not 60 times a second.
+      const key = ST.phase + ST.status + p.toFixed(4) + (C.full ? 'f' : 'p');
+      if ((ST.status === 'running' && !still.matches) || key !== lastArt) {
+        drawArt($('art'), ST.phase === 'focus' ? TOMATO : CUP, p, dur, { cell: C.full ? 12 : 6, now: still.matches ? 0 : performance.now() });
+        $('stage').style.setProperty('--p', p.toFixed(3));
+        lastArt = key;
+      }
       if (txt !== lastDigits) {
         $('time').setAttribute('aria-label', txt);
         drawDigits($('time'), txt, getComputedStyle(document.body).getPropertyValue('--text').trim() || '#F8F1E9', C.full ? 8 : 5);
