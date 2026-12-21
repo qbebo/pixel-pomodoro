@@ -71,13 +71,13 @@ hr{border:0;border-top:1px solid var(--line);margin:56px 0 10px}
 <p>Alerts go to <a href="https://ntfy.sh/">ntfy.sh</a> unless you enter your own ntfy server. That service's own privacy policy applies to the alerts it handles. Anyone who knows your topic name could read your alerts, so don't put private information in your own messages, and press "New topic" if you think someone else has it. Turn phone alerts off at any time to stop sending.</p>
 
 <h2>Website access</h2>
-<p>The extension asks to access websites for three things only:</p>
+<p>The extension does not get access to the websites you visit when you install it. It only:</p>
 <ul>
-<li>to send the sites on your block list to its block page during focus,</li>
-<li>to show the small optional timer in the corner of web pages,</li>
-<li>to reach the ntfy server, when phone alerts are on.</li>
+<li>stops the sites on your block list from loading during focus, and shows its own block page in that tab instead,</li>
+<li>sends alerts to ntfy.sh, when phone alerts are on.</li>
 </ul>
-<p>It does not read, collect or change what is on the pages you visit, your browsing history or anything you type into websites.</p>
+<p>If you turn on the small timer in the corner of web pages, your browser asks you to allow access to websites. That access is used only to show the timer. If you enter your own ntfy server, your browser asks to allow access to that server.</p>
+<p>The extension does not read, collect or change what is on the pages you visit, your browsing history or anything you type into websites.</p>
 
 <h2>Other permissions</h2>
 <p>The extension checks whether you are using the computer (active or idle) when a break ends, so the wake-up call only rings when you are away. This check happens in your browser and is not stored or sent. Site icons in the settings come from your browser's own icon cache.</p>
@@ -103,7 +103,7 @@ hr{border:0;border-top:1px solid var(--line);margin:56px 0 10px}
 <h3>تنبيهات الهاتف (اختيارية)</h3>
 <p>تنبيهات الهاتف متوقفة افتراضيًا. إن فعّلتها، ترسل الإضافة التنبيهات إلى خدمة ntfy المجانية حتى يرن تطبيق ntfy على هاتفك. يحتوي كل تنبيه فقط على عنوان ورسالة قصيرة، واسم الموضوع العشوائي الذي أنشأته الإضافة لك، ومستوى الأولوية. تُرسل التنبيهات إلى <a href="https://ntfy.sh/">ntfy.sh</a> ما لم تكتب خادم ntfy خاصًا بك، وتنطبق سياسة خصوصية تلك الخدمة على ما تتعامل معه. من يعرف اسم موضوعك يمكنه قراءة تنبيهاتك، فلا تكتب معلومات خاصة في رسائلك، واضغط «موضوع جديد» إن ظننت أن غيرك يعرفه.</p>
 <h3>الوصول إلى المواقع</h3>
-<p>تطلب الإضافة الوصول إلى المواقع لثلاثة أغراض فقط: تحويل المواقع المحظورة إلى صفحة الحظر وقت التركيز، وإظهار المؤقت الصغير الاختياري على صفحات الويب، والوصول إلى خادم ntfy عند تفعيل تنبيهات الهاتف. لا تقرأ الإضافة محتوى الصفحات التي تزورها ولا سجل تصفحك ولا ما تكتبه في المواقع.</p>
+<p>لا تحصل الإضافة على أي وصول إلى المواقع التي تزورها عند تثبيتها. هي فقط تمنع المواقع المحظورة من الفتح وقت التركيز وتعرض صفحة الحظر الخاصة بها مكانها، وترسل التنبيهات إلى ntfy.sh عند تفعيل تنبيهات الهاتف. إن فعّلت المؤقت الصغير على المواقع يطلب منك المتصفح السماح بالوصول إلى المواقع، ويُستخدم ذلك لإظهار المؤقت فقط. لا تقرأ الإضافة محتوى الصفحات التي تزورها ولا سجل تصفحك ولا ما تكتبه في المواقع.</p>
 <h3>أذونات أخرى</h3>
 <p>تتحقق الإضافة من أنك تستخدم الجهاز أو لا عند نهاية الاستراحة، حتى يرن نداء الإيقاظ فقط حين تكون بعيدًا. يتم ذلك داخل متصفحك ولا يُحفظ ولا يُرسل.</p>
 <h3>النسخ الاحتياطية وحذف بياناتك</h3>

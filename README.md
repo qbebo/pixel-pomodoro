@@ -31,14 +31,15 @@ and a cup of tea fills up during breaks. Distracting sites are blocked during fo
 2. Click Load unpacked and pick this folder.
 
 ## Publishing
-Zip the contents of this folder (not the folder itself) and upload it to the Chrome Web Store developer dashboard.
-The store asks why each permission is needed:
-- `declarativeNetRequest` and access to all sites: to send blocked sites to the block screen during focus
-- `tabs`: to move tabs that are already open on a blocked site when focus starts
+Run `python tools/build_zip.py` and upload the zip from `dist/` to the Chrome Web Store developer dashboard.
+The extension does not ask for access to all websites when it is installed. The store asks why each permission is needed:
+- `declarativeNetRequest`: to stop blocked sites from loading during focus
+- `tabs`: to send a tab that tries to open a blocked site, or is already open on one when focus starts, to the block screen
 - `alarms`, `notifications`, `offscreen`: to end the timer on time, notify you, play the chime and keep the toolbar countdown ticking every second
-- Content script on websites: to show the small timer in the corner during a session (it only reads the timer state; it never reads the page)
+- Access to websites (optional, asked for only when you turn on the timer on websites): to show the small timer in the corner during a session (it only reads the timer state; it never reads the page)
+- Access to `https://ntfy.sh/`: to send phone alerts, when they are on. A custom ntfy server is asked for when you save it
 - `storage`: to save settings and progress on this device
-- `scripting`: to add the corner timer to tabs that were already open when the extension was installed or updated
+- `scripting`: to add the corner timer to websites once you turn it on, including tabs that are already open
 - `idle`: to know whether you are at the computer when a break ends, so the wake-up call only rings when you are away
 - `favicon`: to show site icons in settings
 

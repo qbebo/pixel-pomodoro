@@ -1,4 +1,4 @@
-import { getAll, phaseDuration, timeLeft, progress, isBlocking, isLocked, normDomain, matchesSite, todayKey, streaks, fmtBadge, ntfyBase } from './src/core.js';
+import { getAll, phaseDuration, timeLeft, progress, isBlocking, isLocked, normDomain, matchesSite, todayKey, streaks, fmtBadge, ntfyBase, ALL_SITES } from './src/core.js';
 import { t, langOf, wakeLines } from './src/i18n.js';
 import { TOMATO, CUP } from './src/sprites.js';
 import { iconFor } from './src/icon.js';
@@ -268,8 +268,8 @@ async function sync() {
     removeRuleIds: old.map(r => r.id),
     addRules: blocking && sites.length ? [{
       id: 1, priority: 1,
-      action: { type: 'redirect', redirect: { regexSubstitution: BLOCKED + '#\\1' } },
-      condition: { regexFilter: '^(.+)$', requestDomains: sites, resourceTypes: ['main_frame'] }
+      action: { type: 'block' },
+      condition: { requestDomains: sites, resourceTypes: ['main_frame'] }
     }] : []
   });
 
@@ -289,6 +289,32 @@ async function sync() {
   paintLive(s, st);
   await setTicking(st.status === 'running' || !!(all.wake && !all.wake.quiet));
 }
+
+/* ---------- blocked sites ---------- */
+// The rule above stops the site from loading. Here the tab is sent to the block page with its quote.
+// This needs only the tabs permission, not access to the sites themselves.
+chrome.tabs.onUpdated.addListener(async (id, info, tab) => {
+  const url = info.url || (info.status === 'loading' ? tab.url : '');
+  if (!url || !/^https?:/.test(url)) return;
+  const { settings: s, state: st } = cache || await getAll();
+  if (!isBlocking(s, st)) return;
+  const sites = s.sites.map(normDomain).filter(Boolean);
+  if (matchesSite(url, sites)) chrome.tabs.update(id, { url: BLOCKED + '#' + url }).catch(() => {});
+});
+
+/* ---------- the timer on websites ---------- */
+// It runs only after the person turns it on and allows access to websites.
+async function syncOverlay() {
+  const { settings: s } = await getAll();
+  const want = s.overlay && await chrome.permissions.contains(ALL_SITES);
+  const has = (await chrome.scripting.getRegisteredContentScripts({ ids: ['overlay'] })).length > 0;
+  if (want && !has) {
+    await chrome.scripting.registerContentScripts([{ id: 'overlay', matches: ALL_SITES.origins, js: ['overlay.js'], runAt: 'document_idle', persistAcrossSessions: true }]);
+    injectOverlay();
+  } else if (!want && has) await chrome.scripting.unregisterContentScripts({ ids: ['overlay'] });
+}
+chrome.permissions.onAdded.addListener(() => queue(syncOverlay));
+chrome.permissions.onRemoved.addListener(() => queue(syncOverlay));
 
 /* ---------- opening the app ---------- */
 
@@ -355,6 +381,7 @@ chrome.storage.onChanged.addListener((c, area) => {
   if (area !== 'local') return;
   if (c.wake && cache) cache.wake = c.wake.newValue || null;
   if (c.state || c.settings) queue(sync);
+  if (c.settings && (c.settings.oldValue || {}).overlay !== (c.settings.newValue || {}).overlay) queue(syncOverlay);
   if (c.settings) queue(async () => {
     const { settings: s, stats } = await getAll(), k = todayKey(), e = stats[k];
     if (e && !e.golden && e.n >= s.goal) { e.golden = true; e.goal = s.goal; await chrome.storage.local.set({ stats }); }
@@ -379,6 +406,7 @@ async function boot() {
   const { state } = await getAll();
   if (state.status === 'running' && state.endAt <= Date.now()) await finishPhase();
   await sync();
+  await syncOverlay();
 }
 chrome.runtime.onStartup.addListener(() => queue(boot));
 // Tabs that were open before the extension was installed or updated get the corner timer too,
@@ -391,6 +419,5 @@ async function injectOverlay() {
 
 chrome.runtime.onInstalled.addListener(e => {
   queue(boot);
-  injectOverlay();
   if (e.reason === 'install') chrome.tabs.create({ url: APP + '?full=1&welcome=1#settings' });
 });

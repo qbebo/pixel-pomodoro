@@ -19,13 +19,16 @@ export const DEFAULT_SETTINGS = {
   block: true, strict: false, sites: DEFAULT_SITES,
   sound: true, volume: 0.6, notify: true,
   lang: 'auto', quoteLang: 'auto', myQuotes: [],
-  overlay: true, overlayPos: 'br',
+  overlay: false, overlayPos: 'br',
   wake: true, warn1: true, phone: false, ntfyTopic: '',
   wakeFor: 10, phoneEvery: 2, phoneMax: 3, ntfyServer: 'https://ntfy.sh',
   myLines: [], onlyMyLines: false
 };
 
 // Settings picked from a short list. Anything else falls back to the default.
+// Access to websites, asked for only when the person turns on the timer on websites.
+export const ALL_SITES = { origins: ['http://*/*', 'https://*/*'] };
+
 export const CHOICES = { wakeFor: [5, 10, 15, 30], phoneEvery: [0, 1, 2, 3, 5, 10], phoneMax: [1, 2, 3, 5, 10] };
 
 // The address alerts are sent to: the ntfy server, without a trailing slash.

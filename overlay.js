@@ -11,6 +11,7 @@
     en: { focus: 'Focus', short: 'Short break', long: 'Long break', paused: 'Paused', pause: 'Pause', resume: 'Resume', hide: 'Hide until the next session', open: 'Open Pixel Pomodoro', locked: 'Strict mode: finish this session first' },
     ar: { focus: 'تركيز', short: 'استراحة قصيرة', long: 'استراحة طويلة', paused: 'متوقف مؤقتًا', pause: 'إيقاف مؤقت', resume: 'استئناف', hide: 'إخفاء حتى الجلسة التالية', open: 'افتح بيكسل بومودورو', locked: 'الوضع الصارم: أنهِ هذه الجلسة أولًا' }
   };
+  // It only runs once the timer on websites was turned on, so 'on' is its default.
   const DEF = { focus: 25, short: 5, long: 15, overlay: true, overlayPos: 'br', strict: false, lang: 'auto' };
   let S = DEF, ST = { status: 'idle' }, host, root, el, timer, hiddenKey = null, alive = true;
 

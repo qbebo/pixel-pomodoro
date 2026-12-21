@@ -1,12 +1,12 @@
 // The Settings tab.
-import { DEFAULT_SETTINGS, LIMITS, CHOICES, SUGGESTED, normDomain, isLocked, coveredBy, todayKey, ntfyBase } from './core.js';
+import { DEFAULT_SETTINGS, LIMITS, CHOICES, SUGGESTED, ALL_SITES, normDomain, isLocked, coveredBy, todayKey, ntfyBase } from './core.js';
 import { t } from './i18n.js';
 
 const X = '<svg class="i" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 const PLUS = '<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 const STEP_LBL = { focus: 'sFocusLen', short: 'sShortLen', long: 'sLongLen', interval: 'sInterval', goal: 'sGoal' };
 
-let C, lastAdded = null, commands = [];
+let C, lastAdded = null, commands = [], sitesOK = false;
 
 const fav = d => `<img src="${chrome.runtime.getURL('_favicon/')}?pageUrl=${encodeURIComponent('https://' + d)}&size=32" alt="">`;
 const covered = d => coveredBy(C.S.sites, d);
@@ -53,6 +53,15 @@ export function init(ctx) {
   /* switches: during a strict focus session, settings can only get stricter */
   document.querySelectorAll('[data-s]').forEach(el => el.onchange = () => {
     if (isLocked(C.S, C.ST) && !el.checked && (el.id === 'blockSw' || el.id === 'strictSw')) { el.checked = true; return; }
+    // The timer on websites needs access to websites. The browser asks, right after the click.
+    if (el.id === 'overlaySw') {
+      if (!el.checked) { save({ overlay: false }); return; }
+      chrome.permissions.request(ALL_SITES).then(ok => {
+        sitesOK = ok;
+        if (ok) save({ overlay: true }); else { el.checked = false; toast(t('oOverlayNo', C.L)); }
+      }).catch(() => { el.checked = false; toast(t('oOverlayNo', C.L)); });
+      return;
+    }
     // Phone alerts need a private topic name; make one the first time.
     if (el.id === 'phoneSw' && el.checked && !C.S.ntfyTopic) { save({ phone: true, ntfyTopic: newTopic() }); return; }
     save({ [el.dataset.s]: el.checked });
@@ -108,8 +117,18 @@ export function init(ctx) {
     const m = $('serverMsg');
     if (!ok) { m.hidden = false; m.className = 'msg err'; m.textContent = t('pServerBad', C.L); return; }
     m.hidden = true;
-    save({ ntfyServer: ntfyBase({ ntfyServer: v }) }, { toast: false });
-    toast(t('pServerOk', C.L));
+    const base = ntfyBase({ ntfyServer: v }), old = ntfyBase(C.S);
+    const done = () => {
+      // Access to an old server of yours is no longer needed.
+      if (old !== base && old !== 'https://ntfy.sh') chrome.permissions.remove({ origins: [new URL(old).origin + '/*'] }).catch(() => {});
+      save({ ntfyServer: base }, { toast: false });
+      toast(t('pServerOk', C.L));
+    };
+    if (base === 'https://ntfy.sh') { done(); return; }
+    // Your own server: the browser asks once to allow sending to it.
+    chrome.permissions.request({ origins: [new URL(base).origin + '/*'] }).then(ok => {
+      if (ok) done(); else { m.hidden = false; m.className = 'msg err'; m.textContent = t('pServerPerm', C.L); }
+    }).catch(() => { m.hidden = false; m.className = 'msg err'; m.textContent = t('pServerPerm', C.L); });
   };
   $('serverIn').oninput = () => { $('serverMsg').hidden = true; };
 
@@ -140,6 +159,12 @@ export function init(ctx) {
     paintQCount();
     $('qIn').focus();
   };
+
+  /* is access to websites allowed? (for the timer on websites) */
+  const checkSites = () => chrome.permissions.contains(ALL_SITES).then(ok => { sitesOK = ok; if (C.S) paint(C); });
+  checkSites();
+  chrome.permissions.onAdded.addListener(checkSites);
+  chrome.permissions.onRemoved.addListener(checkSites);
 
   /* shortcuts */
   const loadKeys = () => chrome.commands.getAll().then(c => { commands = c; if (C.S) paintKeys(); });
@@ -316,9 +341,12 @@ export function paint(ctx) {
     : `<span class="empty">${esc(t('oNoLines', L))}</span>`;
   $('onlyMineRow').hidden = !S.myLines.length;
 
+  const overlayOn = S.overlay && sitesOK;
+  $('overlaySw').checked = overlayOn;
+  $('overlayAsk').hidden = sitesOK;
   $('overlayPos').value = S.overlayPos;
-  $('overlayPos').disabled = !S.overlay;
-  $('posRow').classList.toggle('dis', !S.overlay);
+  $('overlayPos').disabled = !overlayOn;
+  $('posRow').classList.toggle('dis', !overlayOn);
 
   $('qlang').value = S.quoteLang; $('lang').value = S.lang;
   $('myq').innerHTML = S.myQuotes.length

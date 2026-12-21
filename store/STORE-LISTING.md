@@ -87,12 +87,12 @@ A Pomodoro focus timer. It times focus sessions and breaks, blocks the sites the
 | alarms | Ends focus sessions and breaks on time when the popup is closed. |
 | notifications | Tells the user when a focus session or break ends, and gives a heads-up 1 minute before a break ends. |
 | offscreen | Plays the timer chime and runs a one-second clock that updates the countdown on the toolbar icon. |
-| declarativeNetRequest | During focus, redirects the sites on the user's block list to the extension's block page. |
-| tabs | Finds the extension's own page to reuse it instead of opening duplicates, sends tabs already open on a blocked site to the block page when focus starts, and offers to block the site in the current tab. |
+| declarativeNetRequest | During focus, stops the sites on the user's block list from loading. |
+| tabs | Sends a tab that tries to open a blocked site during focus to the extension's block page (with a motivating quote), sends tabs already open on a blocked site there when focus starts, offers to block the site in the current tab, and reuses the extension's own page instead of opening duplicates. |
 | favicon | Shows each site's icon next to it in the blocked sites list. |
 | idle | Checks whether the user is at the computer when a break ends, so the wake-up call only rings when they are away. |
-| scripting | Adds the small on-page timer to tabs that were already open when the extension was installed or updated. |
-| Host permission (all sites) | The user can block any website, so redirecting needs access to all sites. The optional on-page timer shows on any website. Optional phone alerts are sent to the ntfy server the user chooses (ntfy.sh by default, or their own server). The extension does not read page content. |
+| scripting | Adds the small on-page timer to websites after the user turns it on and allows access to websites, including tabs that are already open. |
+| Host permission (https://ntfy.sh/*) | Sends the optional phone alerts to the ntfy service, only when the user turns phone alerts on. Access to all websites is optional: it is requested at runtime only if the user turns on the on-page timer, and a custom ntfy server is requested only when the user saves one. The extension never reads page content. |
 
 **Remote code:** No, I am not using remote code.
 
