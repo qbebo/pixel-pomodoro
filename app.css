@@ -28,6 +28,15 @@ body.full #vTimer{max-width:560px;padding-top:30px}
 body.full #vSettings{max-width:780px}
 body.full #expand{display:none}
 
+/* one short note at the top of the timer */
+.notice{display:flex;align-items:center;gap:8px;padding:8px 6px 8px 12px;border-radius:14px;background:color-mix(in srgb,var(--gold) 8%,transparent);border:1px solid color-mix(in srgb,var(--gold) 24%,transparent);font-size:12.5px;line-height:1.35}
+[dir=rtl] .notice{padding:8px 12px 8px 6px}
+.notice p{flex:1;min-width:0}
+.notice .acts{display:flex;gap:6px;flex:none}
+.notice .btn.sm{height:28px;padding:0 10px;font-size:12px}
+.notice .ic{width:26px;height:26px;flex:none}
+.notice .ic .i{width:14px;height:14px}
+
 /* ===== timer ===== */
 #vTimer{gap:9px;padding-top:10px;padding-bottom:12px}
 body:not(.full) #vTimer .primary{height:48px}
@@ -295,7 +304,7 @@ details.server{margin:2px 0 8px;font-size:13px;color:var(--muted)}
 details.server summary{cursor:pointer;color:var(--dim);font-weight:600;padding:4px 0;width:max-content}
 details.server summary:hover{color:var(--text)}
 details.server .hint{color:var(--dim);margin-top:4px}
-section.card .note.top{margin-top:6px}
+section.card .note.top{margin-top:6px;padding:0}
 #onlyMineRow{margin-top:6px}
 .phoneSetup .topic{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
 .phoneSetup code{font:600 13px ui-monospace,"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;color:var(--text);padding:6px 10px;border-radius:9px;background:var(--card2);border:1px solid var(--line2);user-select:all}
@@ -315,3 +324,13 @@ section.card .note.top{margin-top:6px}
 /* reduced motion: see src/ui.css */
 /* a second hint under a setting starts on its own line */
 #overlayAsk{display:block;margin-top:6px}
+
+/* three choices side by side */
+.seg{display:flex;gap:2px;padding:3px;border-radius:13px;background:rgba(0,0,0,.25);border:1px solid var(--line);width:100%}
+.seg button{flex:1;height:34px;padding:0 8px;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;transition:color .2s,background .2s}
+.seg button:hover:not(:disabled){color:var(--text)}
+.seg button[aria-checked=true]{color:var(--text);background:rgba(255,238,224,.12);box-shadow:inset 0 0 0 1px var(--line2)}
+.seg button:disabled{cursor:not-allowed;opacity:.5}
+.row .pn{display:flex;align-items:center;gap:8px}
+.row .pn img{width:16px;height:16px;border-radius:4px}
+#parts .row:first-child{border-top:0}

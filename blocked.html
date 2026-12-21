@@ -19,6 +19,7 @@ blockquote footer{margin-top:16px;color:var(--dim);font-size:14px;font-weight:60
 blockquote footer::before{content:"— "}
 .mark{font-family:Georgia,serif;font-size:90px;line-height:.5;color:var(--acc);opacity:.6;height:34px}
 .actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.pick{width:min(420px,100%);margin-top:-14px}
 .sub{color:var(--muted);font-size:14px;max-width:440px}
 h1{font-family:var(--display);font-size:clamp(26px,4vw,36px);letter-spacing:-.02em}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
@@ -44,8 +45,11 @@ h1{font-family:var(--display);font-size:clamp(26px,4vw,36px);letter-spacing:-.02
   <div class="actions">
     <button class="primary" id="back" data-i18n="backToWork"></button>
     <button class="btn" id="another" data-i18n="newQuote"></button>
+    <button class="btn" id="allowBtn" data-i18n="allowThis" hidden></button>
     <button class="primary" id="open" hidden></button>
   </div>
+  <div class="pick" id="pick" hidden></div>
+  <p class="sub" id="allowNo" data-i18n="allowStrict" hidden></p>
 </main>
 <script type="module" src="blocked.js"></script>
 </body>

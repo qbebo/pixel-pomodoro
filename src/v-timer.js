@@ -1,10 +1,10 @@
 // The Timer tab: the pixel tomato, the clock, the controls and today's goal.
-import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy } from './core.js';
+import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy, PARTS } from './core.js';
 import { t, fmtSpent } from './i18n.js';
 import { TOMATO, CUP, FLAME, drawArt, drawDigits, drawSprite, prep } from './sprites.js';
 import { pickQuote, isArabic } from './quotes.js';
 
-let C, lastDigits = '', lastPhase = null, wasRunning = false, quote = null, here = '', lastArt = '';
+let C, notice = null, lastDigits = '', lastPhase = null, wasRunning = false, quote = null, here = '', lastArt = '';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function init(ctx) {
@@ -14,8 +14,10 @@ export function init(ctx) {
   $('quote').hidden = !ctx.full;
 
   $('main').onclick = () => send(C.ST.status === 'running' ? 'pause' : 'start');
-  $('reset').onclick = () => send('reset');
-  $('skip').onclick = () => send('skip');
+  // Leaving a focus session early may ask for a short wait first.
+  $('reset').onclick = async () => { if (await ctx.wait()) send('reset', 'waited'); };
+  $('skip').onclick = async () => { if (await ctx.wait()) send('skip', 'waited'); };
+  $('noticeX').onclick = () => { if (notice) notice.close(); };
   $('phases').onclick = e => { const b = e.target.closest('[data-p]'); if (b && !b.disabled) send('phase', b.dataset.p); };
   $('toGarden').onclick = () => ctx.go('garden');
 
@@ -42,10 +44,38 @@ export function init(ctx) {
   requestAnimationFrame(frame);
 }
 
+// One short note at a time at the top of the Timer tab, and never while you are focusing.
+function pickNotice() {
+  const { S, ST, X, L } = C;
+  if (ST.phase === 'focus' && ST.status !== 'idle') return null;
+  if (S.block && !S.parts.length && !X.seen.parts) return {
+    id: 'parts', text: t('ntParts', L),
+    acts: [[t('ntPartsOn', L), () => { C.seen('parts'); C.save({ parts: Object.keys(PARTS) }); }]],
+    close: () => C.seen('parts')
+  };
+  return null;
+}
+
+function paintNotice() {
+  const { $, L } = C, n = pickNotice(), key = n ? n.id + L + n.text : '';
+  notice = n;
+  $('notice').hidden = !n;
+  if (!n || $('notice').dataset.key === key) return;
+  $('notice').dataset.key = key;
+  $('noticeT').textContent = n.text;
+  $('noticeActs').replaceChildren(...n.acts.map(([label], i) => {
+    const b = document.createElement('button');
+    b.className = 'btn sm' + (i ? '' : ' solid'); b.textContent = label;
+    b.onclick = () => notice && notice.acts[i][1]();
+    return b;
+  }));
+}
+
 export function paint(ctx) {
   const { $, S, ST, STATS, L } = ctx;
   const idle = ST.status === 'idle', running = ST.status === 'running', locked = isLocked(S, ST);
 
+  paintNotice();
   const order = ['focus', 'short', 'long'];
   $('phases').style.setProperty('--i', order.indexOf(ST.phase));
   $('phases').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.p === ST.phase); b.disabled = !idle; });
@@ -81,7 +111,7 @@ export function paint(ctx) {
   $('streak').title = t('streakTip', L, { d: sk.cur });
 
   const blocking = isBlocking(S, ST);
-  $('blk').textContent = !S.block ? t('blockingOff', L) : blocking ? t('blockingOn', L, { n: S.sites.length }) : !isFocus && !idle ? t('breakOpen', L) : t('blockingIdle', L);
+  $('blk').textContent = !S.block ? t('blockingOff', L) : blocking ? S.sites.length ? t('blockingOn', L, { n: S.sites.length }) : t('blockingParts', L) : !isFocus && !idle ? t('breakOpen', L) : t('blockingIdle', L);
   $('blkLed').className = 'led' + (blocking ? ' on' : '');
   const canBlock = here && !coveredBy(S.sites, here);
   $('blockThis').hidden = !canBlock;

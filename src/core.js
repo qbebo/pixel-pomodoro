@@ -16,7 +16,8 @@ export const SUGGESTED = [
 export const DEFAULT_SETTINGS = {
   focus: 25, short: 5, long: 15, interval: 4, goal: 8,
   autoBreak: true, autoFocus: false,
-  block: true, strict: false, sites: DEFAULT_SITES,
+  block: true, strict: false, wait: false, sites: DEFAULT_SITES,
+  parts: [], allow: [],
   sound: true, volume: 0.6, notify: true,
   lang: 'auto', quoteLang: 'auto', myQuotes: [],
   overlay: false, overlayPos: 'br',
@@ -24,6 +25,10 @@ export const DEFAULT_SETTINGS = {
   wakeFor: 10, phoneEvery: 2, phoneMax: 3, ntfyServer: 'https://ntfy.sh',
   myLines: [], onlyMyLines: false
 };
+
+// What a new install starts with, on top of the defaults. People who already use the extension keep
+// what they have, and turn these on themselves.
+export const FRESH = { parts: ['shorts', 'reels', 'watch'], wait: true };
 
 // Settings picked from a short list. Anything else falls back to the default.
 // Access to websites, asked for only when the person turns on the timer on websites.
@@ -64,9 +69,82 @@ export function progress(st, s, now = Date.now()) {
   return Math.min(1, Math.max(0, 1 - timeLeft(st, s, now) / d));
 }
 
-// Sites are blocked for the whole focus session, paused or not, and open in breaks.
-export const isBlocking = (s, st) => s.block && st.phase === 'focus' && st.status !== 'idle' && s.sites.length > 0;
-export const isLocked = (s, st) => s.strict && st.phase === 'focus' && st.status !== 'idle';
+const inFocus = st => st.phase === 'focus' && st.status !== 'idle';
+export const isLocked = (s, st) => s.strict && inFocus(st);
+
+// Without strict mode, leaving a session early can ask for a short wait first.
+// The first minute is free, for sessions started by mistake.
+export const WAIT_SECONDS = 15;
+export const needsWait = (s, st, now = Date.now()) => !!s.wait && !s.strict && inFocus(st)
+  && (st.duration || phaseDuration('focus', s)) - timeLeft(st, s, now) >= 60000;
+
+/* ---------- what is blocked ---------- */
+
+const rx = v => v.replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&');
+const HOST = d => '^https?:\\/\\/([a-z0-9-]+\\.)*' + rx(d);
+const END = '([\\/?#].*)?$';
+
+// The endless short videos inside a site, blocked without the rest of it.
+// The same patterns are used by the browser's own blocking rules, so they stay simple.
+export const PARTS = {
+  shorts: { site: 'youtube.com', name: 'YouTube Shorts', re: HOST('youtube.com') + '\\/shorts' + END },
+  reels: { site: 'instagram.com', name: 'Instagram Reels', re: HOST('instagram.com') + '\\/([^\\/?#]+\\/)?reels?' + END },
+  watch: { site: 'facebook.com', name: 'Facebook Reels', re: HOST('facebook.com') + '\\/(reels?|watch)' + END }
+};
+
+// The pages that can be allowed for a link: [] when it can't be allowed (a home page, Shorts, not a link).
+// kinds: a YouTube video, a YouTube playlist, or a page and everything under it.
+export function allowFor(raw) {
+  let u;
+  try { raw = String(raw || '').trim(); u = new URL(/^[a-z]+:\/\//i.test(raw) ? raw : 'https://' + raw); } catch (e) { return []; }
+  const d = normDomain(u.hostname);
+  if (!/^https?:$/.test(u.protocol) || !d || Object.values(PARTS).some(p => new RegExp(p.re).test(u.href))) return [];
+  const id = v => /^[\w-]{5,64}$/.test(v || '') ? v : '';
+  if (d === 'youtu.be' || d === 'youtube.com' || d.endsWith('.youtube.com')) {
+    const video = id(d === 'youtu.be' ? u.pathname.slice(1) : u.pathname === '/watch' ? u.searchParams.get('v') : (u.pathname.match(/^\/live\/([^/]+)/) || [])[1]);
+    // Playlists that start with RD are endless mixes YouTube makes, not a course.
+    const list = id(u.searchParams.get('list'));
+    const out = [];
+    if (video) out.push({ k: 'video', v: video });
+    if (list && !list.startsWith('RD')) out.push({ k: 'list', v: list });
+    if (out.length || !/^\/(@|c\/|channel\/)/.test(u.pathname)) return out;
+  }
+  const path = u.pathname.replace(/\/+$/, '');
+  if (!path || path.length > 200) return [];
+  // On addresses like /profile.php?id=5 the part after ? is the page.
+  const q = /\.php$/.test(path) ? u.search.slice(0, 120) : '';
+  return [{ k: 'page', v: d + path + q }];
+}
+
+export function allowRegex(a) {
+  if (a.k === 'video') return '^https?:\\/\\/(([a-z0-9-]+\\.)*youtube\\.com\\/(watch\\?(.*&)?v=|live\\/)|youtu\\.be\\/)' + rx(a.v) + '([&?#\\/].*)?$';
+  if (a.k === 'list') return HOST('youtube.com') + '\\/(watch|playlist)\\?(.*&)?list=' + rx(a.v) + '([&#].*)?$';
+  return HOST(a.v) + (a.v.includes('?') ? '([&#].*)?$' : END);
+}
+
+export const liveAllow = (s, today = todayKey()) => (s.allow || []).filter(a => !a.until || a.until >= today);
+
+// What is blocked right now: { sites, parts, allow }, or null when everything is open.
+// Focus blocks for the whole session, paused or not.
+export function blockRules(s, st) {
+  if (!s.block || !inFocus(st)) return null;
+  const sites = [...new Set(s.sites.map(normDomain).filter(Boolean))], parts = s.parts.filter(p => PARTS[p]);
+  return sites.length || parts.length ? { sites, parts, allow: liveAllow(s) } : null;
+}
+export const isBlocking = (s, st) => !!blockRules(s, st);
+
+// Why this address is blocked: { site } or { part }, or null when it is open.
+export function blockHit(url, r) {
+  if (!r || !/^https?:/.test(url || '') || r.allow.some(a => new RegExp(allowRegex(a)).test(url))) return null;
+  if (matchesSite(url, r.sites)) return { site: hostOf(url) };
+  const part = r.parts.find(p => new RegExp(PARTS[p].re).test(url));
+  return part ? { part } : null;
+}
+
+// Do the new settings open something the old ones keep closed?
+export const loosens = (a, b) => (a.block && !b.block) || (a.strict && !b.strict) || (a.wait && !b.wait && !b.strict)
+  || a.sites.some(d => !coveredBy(b.sites, d)) || a.parts.some(p => !b.parts.includes(p))
+  || liveAllow(b).some(x => !liveAllow(a).some(y => y.k === x.k && y.v === x.v));
 
 export function normDomain(v) {
   v = String(v || '').trim().toLowerCase();

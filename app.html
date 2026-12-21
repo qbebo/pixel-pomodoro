@@ -31,6 +31,8 @@
         <button data-p="long" data-i18n="long"></button>
       </nav>
 
+      <div class="notice" id="notice" role="status" hidden><p id="noticeT"></p><span class="acts" id="noticeActs"></span><button class="ic" id="noticeX" data-i18n-title="close"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+
       <div class="stage" id="stage"><canvas id="art" aria-hidden="true"></canvas></div>
 
       <div class="clock">
@@ -131,7 +133,8 @@
         <h2><svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg><span data-i18n="sBlocking"></span></h2>
         <div class="lock" id="lockNote" hidden><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span data-i18n="sLockedSites"></span></div>
         <label class="row first" id="blockRow"><span class="lbl"><span data-i18n="sBlockOn"></span><small data-i18n="sBlockOnHint"></small></span><span class="sw"><input type="checkbox" data-s="block" id="blockSw"><span></span></span></label>
-        <label class="row" id="strictRow"><span class="lbl"><span data-i18n="sStrict"></span><small data-i18n="sStrictHint"></small></span><span class="sw"><input type="checkbox" data-s="strict" id="strictSw"><span></span></span></label>
+        <div class="row wrap" id="leaveRow"><span class="lbl"><span id="leaveLbl" data-i18n="sLeave"></span><small id="leaveHint"></small></span>
+          <span class="seg" id="leave" role="radiogroup" aria-labelledby="leaveLbl"><button role="radio" data-l="easy" data-i18n="lEasy"></button><button role="radio" data-l="wait" data-i18n="lWait"></button><button role="radio" data-l="strict" data-i18n="lStrict"></button></span></div>
         <div class="sublbl"><span data-i18n="sSites"></span> · <span id="siteCount"></span></div>
         <div class="chips" id="sites"></div>
         <form class="addrow" id="addForm" novalidate><input class="field" id="addIn" data-i18n-ph="sAddPh" autocomplete="off" spellcheck="false" maxlength="253" aria-describedby="addMsg"><button class="btn solid" data-i18n="sAdd"></button></form>
@@ -139,6 +142,15 @@
         <div class="sublbl" data-i18n="sSuggest"></div>
         <div class="chips" id="suggest"></div>
         <p class="note" data-i18n="sYtNote"></p>
+        <div class="sublbl" data-i18n="sParts"></div>
+        <p class="note top" data-i18n="sPartsHint"></p>
+        <div id="parts"></div>
+        <div class="sublbl" data-i18n="sAllow"></div>
+        <p class="note top" data-i18n="sAllowHint"></p>
+        <div class="quotes" id="allow"></div>
+        <form class="addrow" id="allowForm" novalidate><input class="field" id="allowIn" data-i18n-ph="sAllowPh" autocomplete="off" spellcheck="false" maxlength="2000" aria-describedby="allowMsg"><button class="btn solid" data-i18n="sAdd"></button></form>
+        <div class="pick" id="allowPick" hidden></div>
+        <p class="msg" id="allowMsg" role="status" hidden></p>
       </section>
 
       <section class="card">

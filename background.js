@@ -1,4 +1,4 @@
-import { getAll, phaseDuration, timeLeft, progress, isBlocking, isLocked, normDomain, matchesSite, todayKey, streaks, fmtBadge, ntfyBase, ALL_SITES } from './src/core.js';
+import { getAll, phaseDuration, timeLeft, progress, blockRules, blockHit, allowRegex, isLocked, needsWait, PARTS, FRESH, normDomain, matchesSite, todayKey, streaks, fmtBadge, ntfyBase, ALL_SITES } from './src/core.js';
 import { t, langOf, wakeLines } from './src/i18n.js';
 import { TOMATO, CUP } from './src/sprites.js';
 import { iconFor } from './src/icon.js';
@@ -73,10 +73,10 @@ async function command(action, arg) {
     if (locked || st.status !== 'running') return false;
     n.remaining = Math.max(0, st.endAt - now); n.status = 'paused';
   } else if (action === 'reset') {
-    if (locked) return false;
+    if (locked || (needsWait(s, st, now) && arg !== 'waited')) return false;
     n = { ...st, status: 'idle', endAt: 0, remaining: 0, duration: 0 };
   } else if (action === 'skip') {
-    if (locked) return false;
+    if (locked || (needsWait(s, st, now) && arg !== 'waited')) return false;
     n = next(st, s, false, now);
   } else if (action === 'phase') {
     if (st.status !== 'idle' || !['focus', 'short', 'long'].includes(arg)) return false;
@@ -261,23 +261,13 @@ async function sync() {
   const all = await getAll(), { settings: s, state: st } = all;
   all.wake = (await chrome.storage.local.get('wake')).wake || null;
   cache = all;
-  const blocking = isBlocking(s, st);
-  const sites = [...new Set(s.sites.map(normDomain).filter(Boolean))];
-
+  const rules = blockRules(s, st);
   const old = await chrome.declarativeNetRequest.getDynamicRules();
-  await chrome.declarativeNetRequest.updateDynamicRules({
-    removeRuleIds: old.map(r => r.id),
-    addRules: blocking && sites.length ? [{
-      id: 1, priority: 1,
-      action: { type: 'block' },
-      condition: { requestDomains: sites, resourceTypes: ['main_frame'] }
-    }] : []
-  });
+  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: old.map(r => r.id), addRules: netRules(rules) });
 
-  if (blocking) {
-    for (const tab of await chrome.tabs.query({})) {
-      if (tab.url && matchesSite(tab.url, sites)) chrome.tabs.update(tab.id, { url: BLOCKED + '#' + tab.url }).catch(() => {});
-    }
+  for (const tab of await chrome.tabs.query({})) {
+    if (rules && blockHit(tab.url, rules)) chrome.tabs.update(tab.id, { url: BLOCKED + '#' + tab.url }).catch(() => {});
+    else remember(tab.id, tab.url, s);
   }
 
   await chrome.alarms.clearAll();
@@ -292,16 +282,55 @@ async function sync() {
 }
 
 /* ---------- blocked sites ---------- */
-// The rule above stops the site from loading. Here the tab is sent to the block page with its quote.
-// This needs only the tabs permission, not access to the sites themselves.
+
+// The browser's own rules, which stop a page before it loads. Allowed pages win over blocked sites.
+function netRules(r) {
+  if (!r) return [];
+  const main = { resourceTypes: ['main_frame'] }, rules = [];
+  const add = (type, priority, condition) => rules.push({ id: rules.length + 1, priority, action: { type }, condition: { ...condition, ...main } });
+  if (r.sites.length) add('block', 1, { requestDomains: r.sites });
+  for (const p of r.parts) add('block', 1, { regexFilter: PARTS[p].re });
+  for (const a of r.allow) add('allow', 2, { regexFilter: allowRegex(a), isUrlFilterCaseSensitive: true });
+  return rules;
+}
+
+// The last open page of each tab, on sites that are only partly closed, so "Back to work" returns to the
+// lecture and not to the Short that was just blocked. Kept in memory only, never saved to disk.
+let last = null;
+const lastPages = async () => last = last || (await chrome.storage.session.get('last')).last || {};
+async function remember(id, url, s) {
+  if (!/^https?:/.test(url || '') || !matchesSite(url, [...Object.values(PARTS).map(p => p.site), ...s.sites])) return;
+  const all = await lastPages();
+  if (all[id] !== url) { all[id] = url; chrome.storage.session.set({ last: all }); }
+}
+chrome.tabs.onRemoved.addListener(async id => {
+  const all = await lastPages();
+  if (all[id]) { delete all[id]; chrome.storage.session.set({ last: all }); }
+});
+
+// The rules above stop a page from loading. Here the tab is sent to the block page with its quote. This also
+// catches moves inside a page (from a video to a Short), which never reach the network.
+// It needs only the tabs permission, not access to the sites themselves.
 chrome.tabs.onUpdated.addListener(async (id, info, tab) => {
+  const { settings: s, state: st } = cache || await getAll();
+  if (info.title) nameAllowed(tab.url, info.title, s);
   const url = info.url || (info.status === 'loading' ? tab.url : '');
   if (!url || !/^https?:/.test(url)) return;
-  const { settings: s, state: st } = cache || await getAll();
-  if (!isBlocking(s, st)) return;
-  const sites = s.sites.map(normDomain).filter(Boolean);
-  if (matchesSite(url, sites)) chrome.tabs.update(id, { url: BLOCKED + '#' + url }).catch(() => {});
+  if (blockHit(url, blockRules(s, st))) chrome.tabs.update(id, { url: BLOCKED + '#' + url }).catch(() => {});
+  else remember(id, url, s);
 });
+
+// An allowed page gets its real title the first time it opens, so the list in settings is readable.
+function nameAllowed(url, title, s) {
+  title = title.replace(/^\(\d+\) /, '').replace(/ - YouTube$/, '').trim();
+  if (!title || title === 'YouTube' || /^[\w.-]+\/|^https?:/.test(title)) return;
+  if (!s.allow.some(a => !a.t && new RegExp(allowRegex(a)).test(url))) return;
+  queue(async () => {
+    const { settings } = await getAll();
+    settings.allow = settings.allow.map(a => !a.t && new RegExp(allowRegex(a)).test(url) ? { ...a, t: title.slice(0, 80) } : a);
+    await chrome.storage.local.set({ settings });
+  });
+}
 
 /* ---------- the timer on websites ---------- */
 // It runs only after the person turns it on and allows access to websites.
@@ -349,6 +378,14 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg.action === 'chime') { chime('focus', Number(msg.arg) || 0.6).then(() => reply({ ok: true })); return true; }
   if (msg.action === 'phoneTest') {
     getAll().then(({ settings: s }) => phone({ ...s, phone: true }, t('appName', langOf(s)), t('pTestMsg', langOf(s)), 4)).then(ok => reply({ ok }));
+    return true;
+  }
+  if (msg.action === 'sync') { queue(sync).then(() => reply({ ok: true })); return true; }
+  if (msg.action === 'lastPage') {
+    Promise.all([lastPages(), getAll()]).then(([all, { settings: s, state: st }]) => {
+      const url = sender.tab && all[sender.tab.id];
+      reply({ url: url && !blockHit(url, blockRules(s, st)) ? url : '' });
+    });
     return true;
   }
   if (msg.action === 'open') { openApp(msg.arg).then(() => reply({ ok: true })); return true; }
@@ -421,6 +458,10 @@ async function injectOverlay() {
 }
 
 chrome.runtime.onInstalled.addListener(e => {
+  if (e.reason === 'install') queue(async () => {
+    const { settings } = await chrome.storage.local.get('settings');
+    if (!settings) await chrome.storage.local.set({ settings: FRESH });
+  });
   queue(boot);
   if (e.reason === 'install') chrome.tabs.create({ url: APP + '?full=1&welcome=1#settings' });
 });

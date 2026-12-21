@@ -3,6 +3,7 @@
 import { getAll } from './src/core.js';
 import { t, langOf, applyI18n } from './src/i18n.js';
 import { TOMATO, drawSprite, prep } from './src/sprites.js';
+import { askWait } from './src/wait.js';
 import * as timer from './src/v-timer.js';
 import * as garden from './src/v-garden.js';
 import * as settings from './src/v-settings.js';
@@ -16,7 +17,7 @@ const full = new URLSearchParams(location.search).has('full');
 if (full) document.body.classList.add('full');
 
 let view = null, toastTimer;
-const ctx = { full, $, esc, send, save, toast, ask, go, S: null, ST: null, STATS: null, L: 'en' };
+const ctx = { full, $, esc, send, save, toast, ask, go, wait: () => askWait(() => ctx), seen, X: {}, S: null, ST: null, STATS: null, L: 'en' };
 
 function send(action, arg) { return chrome.runtime.sendMessage({ to: 'bg', action, arg }); }
 
@@ -62,14 +63,22 @@ function go(v) {
   if (ctx.S) VIEWS[v].paint(ctx);
 }
 
-async function refresh() {
+// One-time notes on the Timer tab that you closed or used, so they never come back.
+async function seen(key) {
+  ctx.X.seen = { ...ctx.X.seen, [key]: Date.now() };
+  await chrome.storage.local.set({ seen: ctx.X.seen });
+}
+
+async function load() {
   const d = await getAll();
-  ctx.wake = (await chrome.storage.local.get('wake')).wake || null;
+  ctx.X = { seen: {}, ...(await chrome.storage.local.get(['wake', 'seen'])) };
+  ctx.wake = ctx.X.wake || null;
   ctx.S = d.settings; ctx.ST = d.state; ctx.STATS = d.stats; ctx.L = langOf(ctx.S);
   applyI18n(document, ctx.L);
   document.body.dataset.phase = ctx.ST.phase;
-  VIEWS[view].paint(ctx);
 }
+
+async function refresh() { await load(); VIEWS[view].paint(ctx); }
 
 /* ---------- navigation ---------- */
 
@@ -106,11 +115,7 @@ addEventListener('scroll', onScroll, { passive: true });
 
 drawSprite(prep($('logo'), 24, 24), TOMATO, 0, 0, 1);
 chrome.storage.onChanged.addListener((c, area) => { if (area === 'local') refresh(); });
-const first = await getAll();
-ctx.wake = (await chrome.storage.local.get('wake')).wake || null;
-ctx.S = first.settings; ctx.ST = first.state; ctx.STATS = first.stats; ctx.L = langOf(ctx.S);
-applyI18n(document, ctx.L);
-document.body.dataset.phase = ctx.ST.phase;
+await load();
 for (const v of Object.values(VIEWS)) v.init(ctx);
 // While a wake-up call is on, the popup opens on the come-back screen.
 go(location.hash.slice(1) || (ctx.wake ? 'back' : 'timer'));

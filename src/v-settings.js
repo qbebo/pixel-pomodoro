@@ -1,6 +1,7 @@
 // The Settings tab.
-import { DEFAULT_SETTINGS, LIMITS, CHOICES, SUGGESTED, ALL_SITES, normDomain, isLocked, coveredBy, todayKey, ntfyBase } from './core.js';
+import { DEFAULT_SETTINGS, LIMITS, CHOICES, SUGGESTED, ALL_SITES, normDomain, isLocked, coveredBy, todayKey, ntfyBase, FRESH, PARTS, allowFor, liveAllow, loosens } from './core.js';
 import { t } from './i18n.js';
+import { allowPicker, addAllow, allowName } from './allow.js';
 
 const X = '<svg class="i" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 const PLUS = '<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
@@ -50,9 +51,14 @@ export function init(ctx) {
     });
   });
 
-  /* switches: during a strict focus session, settings can only get stricter */
-  document.querySelectorAll('[data-s]').forEach(el => el.onchange = () => {
-    if (isLocked(C.S, C.ST) && !el.checked && (el.id === 'blockSw' || el.id === 'strictSw')) { el.checked = true; return; }
+  /* Switches. During a focus session, a change that opens sites waits a little first (or, in strict mode,
+     until the session ends). */
+  document.querySelectorAll('[data-s]').forEach(el => el.onchange = async () => {
+    if (el.id === 'blockSw' && !el.checked) {
+      el.checked = true;
+      if (!isLocked(C.S, C.ST) && await ctx.wait()) save({ block: false });
+      return;
+    }
     // The timer on websites needs access to websites. The browser asks, right after the click.
     if (el.id === 'overlaySw') {
       if (!el.checked) { save({ overlay: false }); return; }
@@ -67,6 +73,49 @@ export function init(ctx) {
     save({ [el.dataset.s]: el.checked });
   });
 
+  /* how easy it is to leave a session */
+  $('leave').onclick = async e => {
+    const b = e.target.closest('[data-l]');
+    if (!b || b.disabled) return;
+    const next = { strict: b.dataset.l === 'strict', wait: b.dataset.l === 'wait' };
+    if (next.strict === C.S.strict && next.wait === C.S.wait) return;
+    if (loosens(C.S, { ...C.S, ...next }) && !(await ctx.wait())) return;
+    save(next);
+  };
+  $('leave').onkeydown = e => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const all = [...$('leave').children], dir = document.documentElement.dir === 'rtl' && /Left|Right/.test(e.key) ? -step : step;
+    all[(all.indexOf(document.activeElement) + dir + all.length) % all.length].focus();
+  };
+
+  /* parts of sites: Shorts and Reels */
+  $('parts').onchange = async e => {
+    const el = e.target, p = el.dataset.part;
+    if (el.checked) { save({ parts: [...C.S.parts.filter(x => x !== p), p] }); return; }
+    el.checked = true;
+    if (!isLocked(C.S, C.ST) && await ctx.wait()) save({ parts: C.S.parts.filter(x => x !== p) });
+  };
+
+  /* pages allowed on blocked sites */
+  const allowMsg = (text, kind) => { const m = $('allowMsg'); m.hidden = !text; m.textContent = text || ''; m.className = 'msg ' + (kind || ''); };
+  const closePick = () => { $('allowPick').hidden = true; $('allowPick').innerHTML = ''; };
+  $('allowIn').oninput = () => { allowMsg(''); closePick(); };
+  $('allowForm').onsubmit = e => {
+    e.preventDefault();
+    if (isLocked(C.S, C.ST)) return;
+    if (!$('allowIn').value.trim()) { $('allowIn').focus(); return; }
+    const found = allowFor($('allowIn').value);
+    if (!found.length) { closePick(); allowMsg(t('sAllowBad', C.L), 'err'); return; }
+    allowMsg('');
+    allowPicker($('allowPick'), found, C.L, async a => {
+      if (!(await ctx.wait())) return;
+      closePick(); $('allowIn').value = '';
+      save({ allow: addAllow(C.S, a) });
+    });
+  };
+
   /* sites */
   $('addForm').onsubmit = e => {
     e.preventDefault();
@@ -74,10 +123,14 @@ export function init(ctx) {
     if (addSite($('addIn').value)) $('addIn').value = '';
   };
   $('addIn').oninput = () => setMsg('');
-  $('vSettings').addEventListener('click', e => {
+  $('vSettings').addEventListener('click', async e => {
+    const rma = e.target.closest('[data-rma]');
+    if (rma) save({ allow: C.S.allow.filter(a => a.k + a.v !== rma.dataset.rma) });
     const rm = e.target.closest('[data-rm]'), add = e.target.closest('[data-add]'), rmq = e.target.closest('[data-rmq]');
     if (rm && !isLocked(C.S, C.ST)) {
-      const d = rm.dataset.rm, before = C.S.sites;
+      const d = rm.dataset.rm;
+      if (!(await ctx.wait())) return;
+      const before = C.S.sites;
       save({ sites: before.filter(x => x !== d) }, { undo: { label: t('oRemoved', C.L, { d }), fn: () => save({ sites: before }, { toast: false }) } });
     }
     if (add) addSite(add.dataset.add);
@@ -180,9 +233,12 @@ export function init(ctx) {
   $('resetAll').onclick = async () => {
     if (!(await ask(t('sResetAll', C.L), t('confirmAll', C.L), t('oReset', C.L)))) return;
     // Your quotes and language stay. A running strict session keeps its locks.
+    const fresh = { ...DEFAULT_SETTINGS, ...FRESH };
     const keep = { myQuotes: C.S.myQuotes, myLines: C.S.myLines, lang: C.S.lang, ntfyTopic: C.S.ntfyTopic, ntfyServer: C.S.ntfyServer };
-    if (isLocked(C.S, C.ST)) Object.assign(keep, { sites: [...new Set([...DEFAULT_SETTINGS.sites, ...C.S.sites])], block: true, strict: true });
-    await chrome.storage.local.set({ settings: { ...DEFAULT_SETTINGS, ...keep } });
+    if (isLocked(C.S, C.ST)) Object.assign(keep, { sites: [...new Set([...DEFAULT_SETTINGS.sites, ...C.S.sites])], block: true, strict: true, parts: Object.keys(PARTS), allow: C.S.allow });
+    const next = { ...fresh, ...keep };
+    if (loosens(C.S, next) && !(await ctx.wait())) return;
+    await chrome.storage.local.set({ settings: next });
     toast(t('oResetDone', C.L));
   };
 
@@ -212,7 +268,8 @@ export function init(ctx) {
     const { stats = {} } = await chrome.storage.local.get('stats');
     for (const [k, e] of Object.entries(data.stats)) if (!stats[k] || e.n > stats[k].n) stats[k] = e;
     let settings = { ...DEFAULT_SETTINGS, ...data.settings };
-    if (isLocked(C.S, C.ST)) settings = { ...settings, block: true, strict: true, sites: [...new Set([...C.S.sites, ...settings.sites])] };
+    if (isLocked(C.S, C.ST)) settings = { ...settings, block: true, strict: true, sites: [...new Set([...C.S.sites, ...settings.sites])], parts: [...new Set([...C.S.parts, ...settings.parts])], allow: C.S.allow };
+    if (loosens(C.S, settings) && !(await ctx.wait())) return;
     await chrome.storage.local.set({ settings, stats });
     toast(t('impDone', C.L));
   };
@@ -238,6 +295,8 @@ function cleanBackup(raw) {
     if (v === undefined) continue;
     if (LIMITS[k]) { if (Number.isFinite(v)) s[k] = Math.min(LIMITS[k][1], Math.max(LIMITS[k][0], Math.round(v))); }
     else if (k === 'sites') { if (Array.isArray(v)) s.sites = [...new Set(v.map(normDomain).filter(Boolean))].slice(0, 500); }
+    else if (k === 'parts') { if (Array.isArray(v)) s.parts = Object.keys(PARTS).filter(p => v.includes(p)); }
+    else if (k === 'allow') { if (Array.isArray(v)) s.allow = v.map(cleanAllow).filter(Boolean).slice(0, 100); }
     else if (k === 'myQuotes') { if (Array.isArray(v)) s.myQuotes = v.filter(x => x && typeof x.q === 'string' && x.q.trim()).slice(0, 200).map(x => ({ q: x.q.slice(0, 240), a: typeof x.a === 'string' ? x.a.slice(0, 60) : '' })); }
     else if (CHOICES[k]) { if (CHOICES[k].includes(v)) s[k] = v; }
     else if (k === 'myLines') { if (Array.isArray(v)) s.myLines = [...new Set(v.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 140)))].slice(0, 50); }
@@ -254,6 +313,14 @@ function cleanBackup(raw) {
     stats[k] = x;
   }
   return { settings: s, stats };
+}
+
+// An allowed page from a backup is read again from its address, so it can't hold anything unexpected.
+function cleanAllow(a) {
+  if (!a || typeof a.v !== 'string' || !['video', 'list', 'page'].includes(a.k)) return null;
+  const url = a.k === 'video' ? 'https://youtube.com/watch?v=' + a.v : a.k === 'list' ? 'https://youtube.com/playlist?list=' + a.v : 'https://' + a.v;
+  const ok = allowFor(url).find(x => x.k === a.k && x.v === a.v);
+  return ok && { ...ok, until: /^\d{4}-\d{2}-\d{2}$/.test(a.until) ? a.until : '', t: typeof a.t === 'string' ? a.t.slice(0, 80) : '' };
 }
 
 // Fills a dropdown in the current language and selects the saved value.
@@ -310,9 +377,20 @@ export function paint(ctx) {
 
   $('lockNote').hidden = !locked;
   $('blockSw').disabled = locked && S.block;
-  $('strictSw').disabled = locked;
   $('blockRow').classList.toggle('off', locked && S.block);
-  $('strictRow').classList.toggle('off', locked);
+  const level = S.strict ? 'strict' : S.wait ? 'wait' : 'easy';
+  $('leave').querySelectorAll('button').forEach(b => { const on = b.dataset.l === level; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; b.disabled = locked; });
+  $('leaveHint').textContent = t({ easy: 'lEasyHint', wait: 'lWaitHint', strict: 'sStrictHint' }[level], L);
+
+  $('parts').innerHTML = Object.entries(PARTS).map(([p, x]) => {
+    const whole = covered(x.site), on = !!whole || S.parts.includes(p);
+    return `<label class="row${whole || (locked && on) ? ' off' : ''}"><span class="lbl"><span class="pn">${fav(x.site)}${esc(p === 'watch' ? t('partWatch', L) : x.name)}</span>${whole ? `<small>${esc(t('partCovered', L, { d: x.site }))}</small>` : ''}</span><span class="sw"><input type="checkbox" data-part="${p}"${on ? ' checked' : ''}${whole || (locked && on) ? ' disabled' : ''}><span></span></span></label>`;
+  }).join('');
+  const allowed = liveAllow(S);
+  $('allow').innerHTML = allowed.length
+    ? allowed.map(a => `<div class="qi"><p dir="auto">${esc(allowName(a, L))}<small>${esc(t(a.until ? 'untilToday' : 'untilAlways', L))}</small></p><button class="ic" data-rma="${esc(a.k + a.v)}" aria-label="${esc(t('remove', L))}" title="${esc(t('remove', L))}">${X}</button></div>`).join('')
+    : `<span class="empty">${esc(t('oNoAllow', L))}</span>`;
+  $('allowIn').disabled = $('allowForm').querySelector('button').disabled = locked;
 
   $('siteCount').textContent = S.sites.length;
   $('sites').innerHTML = S.sites.length
