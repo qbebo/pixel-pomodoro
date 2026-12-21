@@ -6,7 +6,7 @@ Run from anywhere: python tools/build_zip.py
 import json, os, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIP_DIRS = {'.impeccable', '.git', 'docs', 'store', 'tools', 'dist', '.github'}
+SKIP_DIRS = {'.impeccable', 'specs', '.git', 'docs', 'store', 'tools', 'dist', '.github'}
 SKIP_FILES = {'README.md', 'INSTALL.txt', '.gitignore', '.gitattributes', 'LICENSE'}
 
 version = json.load(open(os.path.join(ROOT, 'manifest.json'), encoding='utf-8'))['version']
