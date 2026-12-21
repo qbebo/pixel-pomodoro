@@ -83,9 +83,11 @@ try {
     check('a normal video opens', !isBlock(u) && u.includes('watch?v='), u);
     console.log('     title: ' + await p.run('document.title'));
     await p.shot('youtube-video');
+    // Search results show Shorts, and the button in the side bar is always there.
+    await p.go('https://www.youtube.com/results?search_query=calculus+shorts', 4000);
     const from = await p.url();
     // A real Shorts link on the page, clicked the way YouTube itself handles it.
-    const link = await p.until(() => p.run(`(() => { const a = [...document.querySelectorAll('a[href^="/shorts/"], ytd-guide-entry-renderer a[title="Shorts"], ytd-mini-guide-entry-renderer a[title="Shorts"]')].find(a => a.offsetParent); return a ? (a.scrollIntoView({ block: 'center' }), a.click(), a.getAttribute('href') || 'the Shorts button') : ''; })()`), 12000);
+    const link = await p.until(() => p.run(`(() => { const a = [...document.querySelectorAll('a[href^="/shorts/"], ytd-guide-entry-renderer a[title="Shorts"], ytd-mini-guide-entry-renderer a[title="Shorts"]')].find(a => a.offsetParent); return a ? (a.scrollIntoView({ block: 'center' }), a.click(), a.getAttribute('href') || 'the Shorts button') : ''; })()`), 25000);
     if (!link) skip('clicking a Short inside YouTube', 'no Shorts link on this page');
     else {
       u = await p.until(async () => { const x = await p.url(); return isBlock(x) && x; }, 10000);
@@ -93,7 +95,7 @@ try {
       await p.shot('youtube-short-blocked');
       if (u) {
         await p.run(`document.getElementById('back').click()`); await wait(4000);
-        check('"Back to work" returns to the video', (await p.url()) === from, await p.url());
+        check('"Back to work" returns to the page you were on', (await p.url()) === from, await p.url());
       }
     }
     u = await p.go('https://www.youtube.com/shorts/', 3000);
@@ -155,9 +157,11 @@ try {
     await app.run(`document.querySelector('.waitDlg').dispatchEvent(new Event('cancel', { cancelable: true }))`); await wait(500);
     check('the session is still running', (await app.run(`chrome.storage.local.get('state').then(r => r.state.status)`)) === 'running');
     await app.run(`chrome.storage.local.set({ state: { phase: 'short', status: 'running', duration: 300000, endAt: Date.now() + 290000, remaining: 0, cycle: 1, task: '' } })`); await wait(600);
+    let u = await p.go('https://www.youtube.com/shorts/', 3000);
+    check('Shorts stay closed on a break', isBlock(u), u);
     await setS({ calm: false });
-    const u = await p.go('https://www.youtube.com/shorts/', 4000);
-    check('Shorts open on a normal break', !isBlock(u), u);
+    u = await p.go('https://www.youtube.com/shorts/', 4000);
+    check('with "Breaks without scrolling" off, they open', !isBlock(u), u);
   });
 } catch (e) { bad++; console.log('FAIL  could not run  -> ' + e.message); }
 
