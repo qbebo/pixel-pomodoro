@@ -85,6 +85,8 @@ for (const lang of ['en', 'ar']) for (const phase of ['focus', 'short']) {
     const o = await t.evaluate(() => document.documentElement.scrollHeight - innerHeight); if (o > 0) over.push([lang, phase, width, height, o]);
   }
 }
+await t.setViewportSize({ width: 1366, height: 641 });
+for (const lang of ['en', 'ar']) { await x.setS({ lang }); await wait(200); check('timer on the left, tomato on the right: ' + lang, await t.evaluate(() => document.getElementById('main').getBoundingClientRect().right < document.getElementById('art').getBoundingClientRect().left)); }
 eq('the timer page needs no scrolling', over, []);
 eq('no page errors', x.errors, []);
 await x.close(); done();

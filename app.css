@@ -397,7 +397,10 @@ body.full .panel .seg{width:330px;flex:none}
 /* ===== full page timer: the whole of it on one screen ===== */
 @media (min-width:900px) and (max-height:1040px){
   body.full #vTimer:not([hidden]){display:grid;max-width:948px;min-height:calc(100vh - var(--top,66px));padding:12px 24px;column-gap:40px;row-gap:14px;align-content:center;
-    grid-template-columns:minmax(0,1fr) 440px;
+    grid-template-columns:440px minmax(0,1fr);
+    grid-template-areas:"notice notice" "phases art" "clock art" "task art" "controls art" "note art" "foot quote"}
+  /* The timer is on the left and the tomato on the right in Arabic too. */
+  [dir=rtl] body.full #vTimer:not([hidden]){grid-template-columns:minmax(0,1fr) 440px;
     grid-template-areas:"notice notice" "art phases" "art clock" "art task" "art controls" "art note" "quote foot"}
   body.full #vTimer .phases{grid-area:phases}
   body.full #vTimer .notice{grid-area:notice}
