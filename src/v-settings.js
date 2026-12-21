@@ -7,9 +7,36 @@ const X = '<svg class="i" style="width:14px;height:14px" viewBox="0 0 24 24"><pa
 const PLUS = '<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 const STEP_LBL = { focus: 'sFocusLen', short: 'sShortLen', long: 'sLongLen', interval: 'sInterval', goal: 'sGoal' };
 
-let C, lastAdded = null, commands = [], sitesOK = false;
+let C, sec = 'timer', lastAdded = null, allSuggested = false, commands = [], sitesOK = false;
 
-const fav = d => `<img src="${chrome.runtime.getURL('_favicon/')}?pageUrl=${encodeURIComponent('https://' + d)}&size=32" alt="">`;
+// The three sites that can be closed whole, or only for their short videos.
+const LOGO = {
+  shorts: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#F03"/><path d="m10 8.5 6 3.5-6 3.5z" fill="#fff"/></svg>',
+  reels: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#D6336C"/><g fill="none" stroke="#fff" stroke-width="1.8"><rect x="6" y="6" width="12" height="12" rx="3.6"/><circle cx="12" cy="12" r="2.9"/></g><circle cx="15.7" cy="8.3" r="1" fill="#fff"/></svg>',
+  watch: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#1877F2"/><path d="M13.2 22v-7.6h2.6l.4-3h-3V9.5c0-.9.3-1.5 1.5-1.5h1.6V5.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.5v3h2.6V22z" fill="#fff"/></svg>'
+};
+const LEVELS = ['open', 'short', 'block'];
+const NAMES = { shorts: 'YouTube', reels: 'Instagram', watch: 'Facebook' };
+const BIG = Object.values(PARTS).map(p => p.site);
+
+// A site's own icon when the browser knows it, or its first letter. The browser answers with the same grey globe
+// for every site it hasn't seen, so an icon equal to the one of a made-up address is left out.
+const icons = new Map();
+const favUrl = d => `${chrome.runtime.getURL('_favicon/')}?pageUrl=${encodeURIComponent('https://' + d)}&size=32`;
+const bytes = d => fetch(favUrl(d)).then(r => r.arrayBuffer()).then(b => String.fromCharCode(...new Uint8Array(b))).catch(() => '');
+let globe = null;
+const fav = d => `<span class="fi" data-fi="${d}">${icons.get(d) ? `<img src="${favUrl(d)}" alt="">` : d[0]}</span>`;
+async function findIcons() {
+  globe = globe || bytes('no-such-site.invalid');
+  const none = await globe;
+  for (const el of document.querySelectorAll('[data-fi]')) {
+    const d = el.dataset.fi;
+    if (icons.has(d)) continue;
+    const b = await bytes(d);
+    icons.set(d, !!b && b !== none);
+    if (icons.get(d)) document.querySelectorAll(`[data-fi="${d}"]`).forEach(x => { x.innerHTML = `<img src="${favUrl(d)}" alt="">`; });
+  }
+}
 const covered = d => coveredBy(C.S.sites, d);
 
 export function init(ctx) {
@@ -21,6 +48,12 @@ export function init(ctx) {
   $('welcomeGo').onclick = () => { $('welcome').hidden = true; sessionStorage.setItem('welcomeClosed', '1'); ctx.go('timer'); };
   // On a first install, show the setup steps from the top.
   if (!$('welcome').hidden) $('vSettings').scrollTop = 0;
+
+  /* sections */
+  const saved = sessionStorage.getItem('section');
+  openSection(q.get('at') === 'backup' ? 'general' : document.querySelector(`#snav [data-sec="${saved}"]`) ? saved : 'timer');
+  $('snav').onclick = e => { const b = e.target.closest('[data-sec]'); if (b) openSection(b.dataset.sec, true); };
+  $('snav').onkeydown = e => arrows(e, $('snav'), b => { b.click(); b.focus(); });
 
   /* number steppers */
   document.querySelectorAll('.step').forEach(st => {
@@ -82,21 +115,19 @@ export function init(ctx) {
     if (loosens(C.S, { ...C.S, ...next }) && !(await ctx.wait())) return;
     save(next);
   };
-  $('leave').onkeydown = e => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    const all = [...$('leave').children], dir = document.documentElement.dir === 'rtl' && /Left|Right/.test(e.key) ? -step : step;
-    all[(all.indexOf(document.activeElement) + dir + all.length) % all.length].focus();
-  };
+  $('leave').onkeydown = e => arrows(e, $('leave'), b => b.focus());
 
-  /* parts of sites: Shorts and Reels */
-  $('parts').onchange = async e => {
-    const el = e.target, p = el.dataset.part;
-    if (el.checked) { save({ parts: [...C.S.parts.filter(x => x !== p), p] }); return; }
-    el.checked = true;
-    if (!isLocked(C.S, C.ST) && await ctx.wait()) save({ parts: C.S.parts.filter(x => x !== p) });
+  /* YouTube, Instagram and Facebook: open, without the short videos, or blocked */
+  $('parts').innerHTML = Object.keys(PARTS).map(p => `<div class="row site"><span class="lbl" id="site_${p}">${LOGO[p]}<span>${NAMES[p]}</span></span><span class="seg" role="radiogroup" aria-labelledby="site_${p}" data-part="${p}">${LEVELS.map(l => `<button type="button" role="radio" data-l="${l}"></button>`).join('')}</span></div>`).join('');
+  $('parts').onclick = async e => {
+    const b = e.target.closest('[data-l]');
+    if (!b || b.disabled) return;
+    const p = b.closest('[data-part]').dataset.part, next = atLevel(p, b.dataset.l);
+    if (b.dataset.l === levelOf(p)) return;
+    if (loosens(C.S, { ...C.S, ...next }) && !(await ctx.wait())) return;
+    save(next);
   };
+  $('parts').onkeydown = e => { const g = e.target.closest('.seg'); if (g) arrows(e, g, b => b.focus()); };
 
   /* pages allowed on blocked sites */
   const allowMsg = (text, kind) => { const m = $('allowMsg'); m.hidden = !text; m.textContent = text || ''; m.className = 'msg ' + (kind || ''); };
@@ -134,6 +165,7 @@ export function init(ctx) {
       save({ sites: before.filter(x => x !== d) }, { undo: { label: t('oRemoved', C.L, { d }), fn: () => save({ sites: before }, { toast: false }) } });
     }
     if (add) addSite(add.dataset.add);
+    if (e.target.closest('#suggestAll')) { allSuggested = true; paint(C); }
     const rml = e.target.closest('[data-rml]');
     if (rml) {
       const before = C.S.myLines;
@@ -276,10 +308,36 @@ export function init(ctx) {
     toast(t('impDone', C.L));
   };
   if (q.get('at') === 'backup') setTimeout(() => {
-    const r = $('importBtn').closest('.row');
+    const r = $('importBtn').closest('.card');
     r.scrollIntoView({ block: 'center' });
     r.animate([{ background: 'rgba(255,194,102,.12)' }, { background: 'transparent' }], { duration: 1800 });
   }, 300);
+}
+
+// Arrow keys move between choices that sit side by side, the way they look on the screen.
+function arrows(e, box, pick) {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  const all = [...box.querySelectorAll('button:not(:disabled)')], dir = document.documentElement.dir === 'rtl' && /Left|Right/.test(e.key) ? -step : step;
+  if (all.length) pick(all[(all.indexOf(document.activeElement) + dir + all.length) % all.length]);
+}
+
+function openSection(v, byHand) {
+  sec = v;
+  document.querySelectorAll('.panel').forEach(p => { p.hidden = p.dataset.sec !== v; });
+  document.querySelectorAll('#snav button').forEach(b => { const on = b.dataset.sec === v; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+  if (!byHand) return;
+  sessionStorage.setItem('section', v);
+  C.$('views').scrollTop = 0;
+  if (C.full) scrollTo(0, 0);
+}
+
+const levelOf = (p, s = C.S) => coveredBy(s.sites, PARTS[p].site) ? 'block' : s.parts.includes(p) ? 'short' : 'open';
+function atLevel(p, level) {
+  const { site } = PARTS[p], { sites, parts } = C.S;
+  if (level === 'block') return { sites: [...sites.filter(d => !d.endsWith('.' + site)), site] };
+  return { sites: sites.filter(d => !coveredBy([d], site)), parts: level === 'short' ? [...parts.filter(x => x !== p), p] : parts.filter(x => x !== p) };
 }
 
 // A long random topic name, so nobody can guess it and read or send your alerts.
@@ -343,7 +401,8 @@ function addSite(raw) {
   if (c) { setMsg(c === d ? t('oAlready', C.L, { d }) : t('oCovered', C.L, { d, c }), 'info'); return true; }
   // Adding a parent domain replaces the subdomains it now covers.
   lastAdded = d;
-  setMsg('');
+  // These have their own row above, so say where it went.
+  if (BIG.includes(d)) setMsg(t('oBigAdded', C.L, { d: NAMES[Object.keys(PARTS).find(p => PARTS[p].site === d)] }), 'info'); else setMsg('');
   C.save({ sites: [...C.S.sites.filter(x => !x.endsWith('.' + d)), d] });
   return true;
 }
@@ -386,41 +445,47 @@ export function paint(ctx) {
   $('leave').querySelectorAll('button').forEach(b => { const on = b.dataset.l === level; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; b.disabled = locked; });
   $('leaveHint').textContent = t({ easy: 'lEasyHint', wait: 'lWaitHint', strict: 'sStrictHint' }[level], L);
 
-  $('parts').innerHTML = Object.entries(PARTS).map(([p, x]) => {
-    const whole = covered(x.site), on = !!whole || S.parts.includes(p);
-    return `<label class="row${whole || (locked && on) ? ' off' : ''}"><span class="lbl"><span class="pn">${fav(x.site)}${esc(p === 'watch' ? t('partWatch', L) : x.name)}</span>${whole ? `<small>${esc(t('partCovered', L, { d: x.site }))}</small>` : ''}</span><span class="sw"><input type="checkbox" data-part="${p}"${on ? ' checked' : ''}${whole || (locked && on) ? ' disabled' : ''}><span></span></span></label>`;
-  }).join('');
+  $('blockOnly').classList.toggle('off', !S.block);
+  $('parts').querySelectorAll('.seg').forEach(g => {
+    const p = g.dataset.part, now = levelOf(p);
+    g.querySelectorAll('button').forEach(b => {
+      const l = b.dataset.l, on = l === now;
+      b.textContent = t(l === 'short' ? (p === 'shorts' ? 'lvShorts' : 'lvReels') : l === 'open' ? 'lvOpen' : 'lvBlock', L);
+      b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1;
+      b.disabled = locked && !on && loosens(S, { ...S, ...atLevel(p, l) });
+    });
+  });
   const allowed = liveAllow(S);
   $('allow').innerHTML = allowed.length
     ? allowed.map(a => `<div class="qi"><p dir="auto">${esc(allowName(a, L))}<small>${esc(t(a.until ? 'untilToday' : 'untilAlways', L))}</small></p><button class="ic" data-rma="${esc(a.k + a.v)}" aria-label="${esc(t('remove', L))}" title="${esc(t('remove', L))}">${X}</button></div>`).join('')
     : `<span class="empty">${esc(t('oNoAllow', L))}</span>`;
   $('allowIn').disabled = $('allowForm').querySelector('button').disabled = locked;
 
-  $('siteCount').textContent = S.sites.length;
-  $('sites').innerHTML = S.sites.length
-    ? S.sites.map(d => `<span class="chip${d === lastAdded ? ' new' : ''}">${fav(d)}<span>${esc(d)}</span>${locked ? '' : `<button class="x" data-rm="${esc(d)}" aria-label="${esc(t('remove', L) + ' ' + d)}" title="${esc(t('remove', L))}">${X}</button>`}</span>`).join('')
+  const others = S.sites.filter(d => !BIG.includes(d));
+  $('siteCount').textContent = others.length || '';
+  $('sites').innerHTML = others.length
+    ? others.map(d => `<span class="chip${d === lastAdded ? ' new' : ''}">${fav(d)}<span>${esc(d)}</span>${locked ? '' : `<button class="x" data-rm="${esc(d)}" aria-label="${esc(t('remove', L) + ' ' + d)}" title="${esc(t('remove', L))}">${X}</button>`}</span>`).join('')
     : `<span class="empty">${esc(t('none', L))}</span>`;
   lastAdded = null;
-  const left = SUGGESTED.filter(d => !covered(d));
+  const left = SUGGESTED.filter(d => !covered(d) && !BIG.includes(d)), shown = allSuggested ? left : left.slice(0, 6);
   $('suggest').innerHTML = left.length
-    ? left.map(d => `<button class="chip add" data-add="${esc(d)}">${PLUS}${esc(d)}</button>`).join('')
+    ? shown.map(d => `<button class="chip add" data-add="${esc(d)}">${PLUS}${esc(d)}</button>`).join('') + (left.length > shown.length ? `<button class="chip add" id="suggestAll">${esc(t('sSuggestAll', L, { n: left.length - shown.length }))}</button>` : '')
     : `<span class="empty">${esc(t('oAllAdded', L))}</span>`;
+  findIcons();
 
   $('vol').value = S.volume; $('vol').style.setProperty('--v', S.volume * 100 + '%');
-  $('vol').disabled = $('test').disabled = !S.sound;
-  $('volRow').classList.toggle('dis', !S.sound);
+  $('volRow').hidden = $('toneRow').hidden = !S.sound; // choices of a switch that is off stay out of the way
 
   fillSelect($('tone'), TONES, v => t('tone_' + v, L), S.tone);
-  $('tone').disabled = !S.sound; $('toneRow').classList.toggle('dis', !S.sound);
   fillSelect($('remindAt'), CHOICES.remindAt, m => new Date(2020, 0, 1, 0, m).toLocaleTimeString(L === 'ar' ? 'ar-EG' : undefined, { hour: 'numeric', minute: '2-digit' }), S.remindAt);
-  $('remindAt').disabled = !S.remind; $('remindRow').classList.toggle('dis', !S.remind);
+  $('remindRow').hidden = !S.remind;
 
   $('phoneSetup').hidden = $('phoneMore').hidden = !S.phone;
   $('topic').textContent = S.ntfyTopic;
   fillSelect($('wakeFor'), CHOICES.wakeFor, n => t('nMin', L, { n }), S.wakeFor);
   fillSelect($('phoneEvery'), CHOICES.phoneEvery, n => n === 0 ? t('pNever', L) : n === 1 ? t('pEvery1', L) : t('pEvery', L, { n }), S.phoneEvery);
   fillSelect($('phoneMax'), CHOICES.phoneMax, n => n === 1 ? t('pTimes1', L) : t('pTimes', L, { n }), S.phoneMax);
-  $('wakeFor').disabled = !S.wake; $('wakeForRow').classList.toggle('dis', !S.wake);
+  $('wakeForRow').hidden = !S.wake;
   $('phoneMax').disabled = !S.phoneEvery;
   if (document.activeElement !== $('serverIn')) $('serverIn').value = ntfyBase(S) === 'https://ntfy.sh' ? '' : ntfyBase(S);
   $('myLines').innerHTML = S.myLines.length
@@ -432,8 +497,7 @@ export function paint(ctx) {
   $('overlaySw').checked = overlayOn;
   $('overlayAsk').hidden = sitesOK;
   $('overlayPos').value = S.overlayPos;
-  $('overlayPos').disabled = !overlayOn;
-  $('posRow').classList.toggle('dis', !overlayOn);
+  $('posRow').hidden = !overlayOn;
 
   $('qlang').value = S.quoteLang; $('lang').value = S.lang;
   $('myq').innerHTML = S.myQuotes.length

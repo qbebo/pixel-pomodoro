@@ -6,7 +6,7 @@ and a cup of tea fills up during breaks. Distracting sites are blocked during fo
 ## Features
 - Focus, short break and long break, with your own lengths and the long break every N sessions
 - Blocks Facebook, Instagram, TikTok, X, Snapchat, Reddit, Pinterest and Threads by default. YouTube is not blocked unless you add it.
-- Blocks only YouTube Shorts, Instagram Reels and Facebook Reels, and leaves the rest of the site open
+- YouTube, Instagram and Facebook each have three choices: open, without the short videos, or blocked
 - Allow one video, playlist or page on a blocked site, for today or for good
 - A 15-second wait before you leave a session early (the first minute is free)
 - A block screen with a quote, the time left and a small tomato
@@ -21,7 +21,7 @@ and a cup of tea fills up during breaks. Distracting sites are blocked during fo
 - Streaks: days in a row you reached your goal, shown with a pixel flame in the popup
 - Milestones that unlock new looks for the tomato, and last week in one line at the start of a new week
 - Your garden: every tomato you have earned, a 6-month calendar and your recent days
-- One page with three tabs (Timer, Garden, Settings), as the toolbar popup or as a full tab
+- One page with three tabs (Timer, Garden, Settings), with settings in six short sections, as the toolbar popup or as a full tab
 - Live countdown on the toolbar icon (minutes and seconds) and an icon that fills up with the timer
 - A small timer in the corner of websites while a session runs (can be turned off or moved)
 - "What are you working on?" label for each session, shown in your garden

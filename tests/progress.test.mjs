@@ -68,8 +68,10 @@ await x.setS({ remind: false }); check('turning it off removes it', !(await x.bg
 // settings, sound and backup
 await x.set({ earned: { t1: 5, t10: 6, s7: 7 }, stats: from([day(1, 9)]) });
 const set = await x.app('settings');
+await set.click('#t_alerts');
 await set.selectOption('#tone', 'bell'); await wait(300);
 eq('the sound is saved', (await x.get('settings')).tone, 'bell');
+await set.click('#t_general');
 const [dl] = await Promise.all([set.waitForEvent('download'), set.click('#exportBtn')]);
 const file = await dl.path();
 await x.set({ earned: {}, stats: {} });

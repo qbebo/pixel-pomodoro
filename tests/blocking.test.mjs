@@ -80,18 +80,19 @@ eq('the wait closes when the session ends', await app.locator('.waitDlg').count(
 // settings
 await x.run();
 const st = await x.app('settings');
+await st.click('#t_block');
 await st.click('#blockRow .sw'); await wait(200);
 check('turning blocking off waits', await st.isVisible('.waitDlg')); await st.keyboard.press('Escape');
-await st.click('#parts .row:nth-child(2) .sw'); await wait(200);
+await st.click('[data-part=reels] [data-l=open]'); await wait(200);
 check('opening Reels waits', await st.isVisible('.waitDlg')); await st.keyboard.press('Escape');
-await st.click('[data-rm="facebook.com"]'); await wait(200);
-check('removing a site waits', await st.isVisible('.waitDlg')); await st.keyboard.press('Escape');
+await st.click('[data-part=watch] [data-l=short]'); await wait(200);
+check('opening a blocked site waits', await st.isVisible('.waitDlg')); await st.keyboard.press('Escape');
 await st.click('#leave [data-l=easy]'); await wait(200);
 check('making leaving easier waits', await st.isVisible('.waitDlg')); await st.keyboard.press('Escape');
 eq('nothing changed', await x.get('settings').then(s => [s.block, s.sites.length, s.parts.length, s.wait]), [true, 2, 3, true]);
 await st.click('#leave [data-l=strict]'); await wait(300);
 eq('making it stricter is instant', (await x.get('settings')).strict, true);
-check('strict locks the choices', await st.isDisabled('#leave [data-l=easy]') && await st.isDisabled('#allowIn') && await st.isDisabled('#parts .row:nth-child(2) input'));
+check('strict locks the choices', await st.isDisabled('#leave [data-l=easy]') && await st.isDisabled('#allowIn') && await st.isDisabled('[data-part=reels] [data-l=open]'));
 await x.setS({ strict: false }); await x.stop();
 await st.fill('#allowIn', 'https://youtube.com/'); await st.keyboard.press('Enter');
 check('a home page is refused with a reason', await st.isVisible('#allowMsg'));

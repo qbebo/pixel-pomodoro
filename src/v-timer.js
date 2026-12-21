@@ -42,7 +42,28 @@ export function init(ctx) {
     C.save({ sites: [...before.filter(x => !x.endsWith('.' + d)), d] }, { undo: { label: t('oAdded', C.L, { d }), fn: () => C.save({ sites: before }, { toast: false }) } });
   };
 
+  if (ctx.full) addEventListener('resize', () => { if (C.S && !$('vTimer').hidden) { fit(); draw(); } });
   requestAnimationFrame(frame);
+}
+
+// On the full page the tomato and the digits take the room that is left, so nothing needs scrolling.
+const wide = matchMedia('(min-width:900px) and (max-height:1040px)');
+let cell = 6, digit = 5;
+function fit() {
+  if (!C.full) return;
+  const { $ } = C, view = $('vTimer'), top = document.querySelector('.top').offsetHeight;
+  document.body.style.setProperty('--top', top + 'px');
+  const size = (room, max) => Math.max(5, Math.min(max, Math.floor(room / 24)));
+  digit = wide.matches ? innerHeight < 560 ? 8 : innerHeight < 680 ? 10 : 12 : innerHeight > 1040 ? 10 : 8;
+  if (wide.matches) {
+    const notice = $('notice').hidden ? 0 : $('notice').offsetHeight + 14;
+    cell = size(innerHeight - top - notice - Math.max($('quote').offsetHeight, $('foot').offsetHeight) - 60, 17);
+  } else {
+    // One column: what everything else needs, measured without the tomato.
+    const gap = parseFloat(getComputedStyle(view).rowGap) || 0, rest = [...view.children].filter(e => !e.hidden && e.id !== 'stage');
+    cell = size(innerHeight - top - 48 - rest.reduce((a, e) => a + e.offsetHeight + gap, 0), 18);
+  }
+  lastArt = lastDigits = '';
 }
 
 // One short note at a time at the top of the Timer tab, and never while you are focusing.
@@ -162,6 +183,7 @@ export function paint(ctx) {
   }
   lastPhase = ST.phase; wasRunning = running;
   lastDigits = ''; lastArt = '';
+  fit();
   draw(); // right away, so the layout never waits for the next animation frame
 }
 
@@ -178,15 +200,15 @@ function draw() {
       const dur = ST.duration || phaseDuration(ST.phase, S), p = progress(ST, S, now);
       // While running, the newest pixels pop in and the next one glows, so draw every frame.
       // Otherwise the picture doesn't change: draw it once, not 60 times a second.
-      const key = ST.phase + ST.status + p.toFixed(4) + (C.full ? 'f' : 'p');
+      const key = ST.phase + ST.status + p.toFixed(4) + cell;
       if ((ST.status === 'running' && !still.matches) || key !== lastArt) {
-        drawArt($('art'), ST.phase === 'focus' ? LOOK_ART[lookOf(S, C.STATS, C.EARNED)] : CUP, p, dur, { cell: C.full ? 12 : 6, now: still.matches ? 0 : performance.now() });
+        drawArt($('art'), ST.phase === 'focus' ? LOOK_ART[lookOf(S, C.STATS, C.EARNED)] : CUP, p, dur, { cell, now: still.matches ? 0 : performance.now() });
         $('stage').style.setProperty('--p', p.toFixed(3));
         lastArt = key;
       }
       if (txt !== lastDigits) {
         $('time').setAttribute('aria-label', txt);
-        drawDigits($('time'), txt, getComputedStyle(document.body).getPropertyValue('--text').trim() || '#F8F1E9', C.full ? 8 : 5);
+        drawDigits($('time'), txt, getComputedStyle(document.body).getPropertyValue('--text').trim() || '#F8F1E9', digit);
         lastDigits = txt;
         setTitle();
       }
