@@ -1,7 +1,7 @@
 // The Garden tab: every tomato you have grown, a 6-month calendar and your recent days.
-import { todayKey, sumAll, streaks, goldenCount } from './core.js';
+import { todayKey, sumAll, streaks, goldenCount, milestones, openLooks, lookOf, LOOKS, weekStart, weekSum } from './core.js';
 import { t, fmtSpent, fmtPomos } from './i18n.js';
-import { TOMATO, GOLDEN, FLAME, drawSprite, prep } from './sprites.js';
+import { LOOK_ART, TOMATO, GOLDEN, FLAME, drawSprite, prep } from './sprites.js';
 
 const WEEKS = 26;
 let C, showAll = false;
@@ -16,6 +16,11 @@ export function init(ctx) {
   drawSprite(prep($('icG'), 12, 12), GOLDEN, 0, 0, 0.5);
   drawSprite(prep($('icF'), 7, 9), FLAME, 0, 0, 1);
   drawSprite(prep($('icB'), 7, 9), FLAME, 0, 0, 1);
+
+  $('looks').onclick = e => {
+    const b = e.target.closest('[data-look]');
+    if (b && b.getAttribute('aria-disabled') !== 'true' && b.dataset.look !== C.S.look) C.save({ look: b.dataset.look });
+  };
 
   // Calendar hover
   const tip = $('tip');
@@ -73,8 +78,30 @@ export function paint(ctx) {
     basket.append(cv);
   }
 
+  const w0 = weekStart(), w1 = new Date(w0); w1.setDate(w1.getDate() - 7);
+  $('weekLine').textContent = t('gWeek', L, { a: fmtPomos(weekSum(STATS, w0).n, L), b: fmtPomos(weekSum(STATS, w1).n, L) });
+
+  paintMiles();
   paintCalendar(k);
   paintRows();
+}
+
+// Badges, and the looks they unlock.
+function paintMiles() {
+  const { $, S, STATS, EARNED, L, esc } = C;
+  const list = milestones(STATS, EARNED), art = { n: TOMATO, streak: FLAME, gold: GOLDEN };
+  $('milesN').textContent = t('gMilesN', L, { n: list.filter(m => m.done).length, m: list.length });
+  $('miles').innerHTML = list.map(m => `<div class="mile${m.done ? ' on' : ''}"><canvas aria-hidden="true"></canvas><b>${esc(t('mile_' + m.id, L))}</b><small>${esc(m.done ? t('gEarned', L) : t('left_' + m.k, L, { n: m.left }))}</small></div>`).join('');
+  $('miles').querySelectorAll('canvas').forEach((cv, i) => {
+    const m = list[i];
+    if (m.k === 'streak') drawSprite(prep(cv, 28, 36), FLAME, 0, 0, 4, !m.done); else drawSprite(prep(cv, 36, 36), art[m.k], 0, 0, 1.5, !m.done);
+  });
+  const open = openLooks(STATS, EARNED), cur = lookOf(S, STATS, EARNED);
+  $('looks').innerHTML = Object.keys(LOOKS).map(l => {
+    const ok = open.includes(l);
+    return `<button class="look" role="radio" data-look="${l}" aria-checked="${l === cur}" aria-disabled="${!ok}"><canvas aria-hidden="true"></canvas><b>${esc(t('look_' + l, L))}</b><small>${esc(l === cur ? t('lookOn', L) : ok ? t('lookPick', L) : t('mile_' + LOOKS[l], L))}</small></button>`;
+  }).join('');
+  $('looks').querySelectorAll('canvas').forEach((cv, i) => { const l = Object.keys(LOOKS)[i]; drawSprite(prep(cv, 48, 48), LOOK_ART[l], 0, 0, 2, !open.includes(l)); });
 }
 
 function paintCalendar(todayK) {

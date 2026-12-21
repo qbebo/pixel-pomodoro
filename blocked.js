@@ -1,6 +1,6 @@
-import { getAll, timeLeft, progress, phaseDuration, blockRules, blockHit, isLocked, allowFor, fmtClock, hostOf, PARTS } from './src/core.js';
+import { getAll, timeLeft, progress, phaseDuration, blockRules, blockHit, isLocked, allowFor, fmtClock, hostOf, PARTS, lookOf } from './src/core.js';
 import { t, langOf, applyI18n } from './src/i18n.js';
-import { TOMATO, CUP, drawArt, drawDigits } from './src/sprites.js';
+import { LOOK_ART, CUP, drawArt, drawDigits } from './src/sprites.js';
 import { allowPicker, addAllow } from './src/allow.js';
 import { askWait } from './src/wait.js';
 import { pickQuote, isArabic } from './src/quotes.js';
@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 const target = location.hash.slice(1);
 const found = allowFor(target);
 let site = hostOf(target) || 'This site';
-let S, ST, L, quote = null, lastDigits = '';
+let S, ST, L, look = 'classic', quote = null, lastDigits = '';
 
 function showQuote() {
   quote = pickQuote(S, L, quote);
@@ -23,7 +23,9 @@ function showQuote() {
 }
 
 async function refresh() {
-  ({ settings: S, state: ST } = await getAll());
+  const all = await getAll();
+  ({ settings: S, state: ST } = all);
+  look = lookOf(S, all.stats, all.earned);
   L = langOf(S);
   applyI18n(document, L);
   if (!quote) showQuote();
@@ -38,22 +40,24 @@ function paint() {
   if (locked && locked.part) site = PARTS[locked.part].name;
   $('lockedView').hidden = $('back').hidden = $('another').hidden = !locked;
   $('openView').hidden = $('open').hidden = locked;
-  $('allowBtn').hidden = !locked || !found.length || isLocked(S, ST) || !$('pick').hidden;
-  $('allowNo').hidden = !locked || !found.length || !isLocked(S, ST);
+  const onBreak = ST.phase !== 'focus';
+  $('back').textContent = t(onBreak ? 'goBack' : 'backToWork', L);
+  $('allowBtn').hidden = !locked || onBreak || !found.length || isLocked(S, ST) || !$('pick').hidden;
+  $('allowNo').hidden = !locked || onBreak || !found.length || !isLocked(S, ST);
   if (!locked || isLocked(S, ST)) $('pick').hidden = true;
-  $('tag').textContent = locked ? t('blockedTag', L, { site }) : site;
+  $('tag').textContent = locked ? t(onBreak ? 'breakTag' : 'blockedTag', L, { site }) : site;
   $('led').className = 'led' + (locked ? ' on' : '');
   $('open').textContent = t('openSite', L, { site });
   $('openTitle').textContent = ST.phase !== 'focus' && ST.status !== 'idle' ? t('breakTitle', L) : t('stoppedTitle', L);
   $('mini').hidden = ST.status === 'idle';
-  $('left').textContent = ST.status === 'paused' && locked ? t('pausedFocus', L) : locked ? t('leftFocus', L) : t(ST.phase, L);
+  $('left').textContent = ST.status === 'paused' && locked && !onBreak ? t('pausedFocus', L) : locked ? t(onBreak ? 'leftBreak' : 'leftFocus', L) : t(ST.phase, L);
   lastDigits = '';
 }
 
 function frame() {
   if (S) {
     const now = Date.now();
-    drawArt($('art'), ST.phase === 'focus' ? TOMATO : CUP, progress(ST, S, now), ST.duration || phaseDuration(ST.phase, S), { cell: 4 });
+    drawArt($('art'), ST.phase === 'focus' ? LOOK_ART[look] : CUP, progress(ST, S, now), ST.duration || phaseDuration(ST.phase, S), { cell: 4 });
     const txt = fmtClock(timeLeft(ST, S, now));
     if (txt !== lastDigits) {
       $('time').setAttribute('aria-label', txt);

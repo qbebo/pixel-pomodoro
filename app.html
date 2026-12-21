@@ -37,7 +37,7 @@
 
       <div class="clock">
         <canvas id="time" role="timer" aria-live="off" aria-label="25:00"></canvas>
-        <div class="label"><i class="led" id="led"></i><span id="label"></span><span class="dots" id="dots"></span></div>
+        <div class="label"><i class="led" id="led"></i><span id="label"></span><span class="dots" id="dots"></span><button class="chip add" id="more" data-i18n="more"></button></div>
       </div>
 
       <label class="task" id="taskBox">
@@ -51,6 +51,7 @@
         <button class="ctl" id="skip" data-i18n-title="skip"><svg class="i" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8V4Z"/><path d="M19 5v14"/></svg></button>
       </div>
       <p class="note" id="strict" data-i18n="strictNote" hidden></p>
+      <p class="note idea" id="idea" hidden></p>
 
       <div class="foot">
         <button class="goalrow" id="toGarden" data-i18n-title="openGarden">
@@ -76,6 +77,13 @@
         <div class="head"><h2 data-i18n="gToday"></h2><small id="goalNote"></small></div>
         <div class="info"><span class="big" id="todayBig"></span><div class="gbar big" id="gGbar"></div><span class="sub" id="todaySub"></span></div>
         <div class="basket" id="basket"></div>
+        <p class="weekline" id="weekLine"></p>
+      </section>
+      <section class="card">
+        <div class="head"><h2 data-i18n="gMiles"></h2><small id="milesN"></small></div>
+        <div class="miles" id="miles"></div>
+        <div class="sublbl" data-i18n="gLooks"></div>
+        <div class="looks" id="looks" role="radiogroup" data-i18n-label="gLooks"></div>
       </section>
       <section class="card">
         <div class="head"><h2 data-i18n="gCalendar"></h2><small data-i18n="gCalSub"></small></div>
@@ -173,6 +181,7 @@
             <p class="msg" id="serverMsg" role="status" hidden></p>
           </details>
         </div>
+        <label class="row"><span class="lbl"><span data-i18n="sCalm"></span><small data-i18n="sCalmHint"></small></span><span class="sw"><input type="checkbox" data-s="calm"><span></span></span></label>
         <div class="sublbl" data-i18n="sMyLines"></div>
         <p class="note top" data-i18n="sMyLinesHint"></p>
         <div class="quotes" id="myLines"></div>
@@ -184,7 +193,15 @@
         <h2><svg class="i" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span data-i18n="sAlerts"></span></h2>
         <label class="row first"><span class="lbl" data-i18n="sSound"></span><span class="sw"><input type="checkbox" data-s="sound" id="soundSw"><span></span></span></label>
         <div class="row wrap" id="volRow"><span class="lbl" id="volLbl" data-i18n="sVolume"></span><span class="range"><input type="range" min="0" max="1" step="0.05" id="vol" aria-labelledby="volLbl"><button class="btn sm" id="test"><svg class="i" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8V4Z"/></svg><span data-i18n="sTest"></span></button></span></div>
+        <div class="row" id="toneRow"><span class="lbl"><span id="toneLbl" data-i18n="sTone"></span><small data-i18n="sToneHint"></small></span><select class="field sel" id="tone" aria-labelledby="toneLbl"></select></div>
         <label class="row"><span class="lbl" data-i18n="sNotify"></span><span class="sw"><input type="checkbox" data-s="notify"><span></span></span></label>
+        <label class="row"><span class="lbl"><span data-i18n="sAwayNote"></span><small data-i18n="sAwayNoteHint"></small></span><span class="sw"><input type="checkbox" data-s="awayNote"><span></span></span></label>
+      </section>
+
+      <section class="card">
+        <h2><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21h4"/></svg><span data-i18n="sRemind"></span></h2>
+        <label class="row first"><span class="lbl"><span data-i18n="sRemindOn"></span><small data-i18n="sRemindHint"></small></span><span class="sw"><input type="checkbox" data-s="remind"><span></span></span></label>
+        <div class="row" id="remindRow"><span class="lbl" id="remindLbl" data-i18n="sRemindAt"></span><select class="field sel" id="remindAt" data-n="remindAt" aria-labelledby="remindLbl"></select></div>
       </section>
 
       <section class="card">

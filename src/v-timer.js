@@ -1,10 +1,10 @@
 // The Timer tab: the pixel tomato, the clock, the controls and today's goal.
-import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy, PARTS } from './core.js';
-import { t, fmtSpent } from './i18n.js';
-import { TOMATO, CUP, FLAME, drawArt, drawDigits, drawSprite, prep } from './sprites.js';
+import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy, PARTS, canAddTime, canFlow, breakIdea, lookOf, weekStart, weekSum } from './core.js';
+import { t, tList, fmtSpent, fmtPomos } from './i18n.js';
+import { LOOK_ART, CUP, FLAME, drawArt, drawDigits, drawSprite, prep } from './sprites.js';
 import { pickQuote, isArabic } from './quotes.js';
 
-let C, notice = null, lastDigits = '', lastPhase = null, wasRunning = false, quote = null, here = '', lastArt = '';
+let C, notice = null, flowTimer, flowClosed = 0, lastDigits = '', lastPhase = null, wasRunning = false, quote = null, here = '', lastArt = '';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function init(ctx) {
@@ -17,6 +17,7 @@ export function init(ctx) {
   // Leaving a focus session early may ask for a short wait first.
   $('reset').onclick = async () => { if (await ctx.wait()) send('reset', 'waited'); };
   $('skip').onclick = async () => { if (await ctx.wait()) send('skip', 'waited'); };
+  $('more').onclick = () => send('more');
   $('noticeX').onclick = () => { if (notice) notice.close(); };
   $('phases').onclick = e => { const b = e.target.closest('[data-p]'); if (b && !b.disabled) send('phase', b.dataset.p); };
   $('toGarden').onclick = () => ctx.go('garden');
@@ -46,8 +47,36 @@ export function init(ctx) {
 
 // One short note at a time at the top of the Timer tab, and never while you are focusing.
 function pickNotice() {
-  const { S, ST, X, L } = C;
+  const { S, ST, STATS, X, L } = C, now = Date.now();
+  if (X.away && X.away.gone && now - X.away.since < 12 * 3600000) return {
+    id: 'away', text: t('awCard', L, { m: Math.round(X.away.gone / 60000) }),
+    acts: [[t('awYes', L), () => C.send('away', 'keep')], [t('awNo', L), () => C.send('away', 'drop')]],
+    close: () => C.send('away', 'keep')
+  };
   if (ST.phase === 'focus' && ST.status !== 'idle') return null;
+  if (canFlow(ST, now) && flowClosed !== ST.sid) {
+    clearTimeout(flowTimer);
+    flowTimer = setTimeout(() => paint(C), ST.doneAt + 120500 - now);
+    return { id: 'flow' + ST.sid, text: t('flowT', L), acts: [[t('flowBtn', L), () => C.send('flow')]], close: () => { flowClosed = ST.sid; paint(C); } };
+  }
+  // Last week in one line, on the first days of a new week.
+  const week = weekStart(), wk = 'recap' + todayKey(week), prev = new Date(week), prev2 = new Date(week);
+  prev.setDate(prev.getDate() - 7); prev2.setDate(prev2.getDate() - 14);
+  const a = weekSum(STATS, prev), b = weekSum(STATS, prev2);
+  if (a.n && !X.seen[wk] && now - (X.seen['shown' + wk] || now) < 2 * 864e5) {
+    if (!X.seen['shown' + wk]) C.seen('shown' + wk);
+    const day = a.best.day.toLocaleDateString(L === 'ar' ? 'ar-EG' : undefined, { weekday: 'long' });
+    return {
+      id: wk, close: () => C.seen(wk), acts: [[t('gotIt', L), () => C.seen(wk)]],
+      text: [t('rcT', L, { p: fmtPomos(a.n, L), h: fmtSpent(a.ms, L) }), a.gold ? t('rcGold', L, { n: a.gold }) : '', t('rcBest', L, { d: day, n: a.best.n }), b.n && a.n > b.n ? t('rcUp', L, { n: a.n - b.n }) : ''].filter(Boolean).join(' ')
+    };
+  }
+  const nl = X.newLook;
+  if (nl && LOOK_ART[nl.look] && S.look !== nl.look && now - (nl.shown || now) < 864e5) {
+    if (!nl.shown) { nl.shown = now; chrome.storage.local.set({ newLook: nl }); }
+    const off = () => chrome.storage.local.remove('newLook');
+    return { id: 'look' + nl.look, text: t('ntLook', L, { l: t('look_' + nl.look, L) }), acts: [[t('ntTry', L), () => { off(); C.save({ look: nl.look }); }]], close: off };
+  }
   if (S.block && !S.parts.length && !X.seen.parts) return {
     id: 'parts', text: t('ntParts', L),
     acts: [[t('ntPartsOn', L), () => { C.seen('parts'); C.save({ parts: Object.keys(PARTS) }); }]],
@@ -87,6 +116,9 @@ export function paint(ctx) {
   $('strict').hidden = !locked;
 
   const isFocus = ST.phase === 'focus';
+  $('more').hidden = !canAddTime(S, ST);
+  $('idea').hidden = isFocus;
+  $('idea').textContent = breakIdea(ST, tList('ideas', L));
   $('label').textContent = ST.status === 'paused' ? t('paused', L) : running ? t(isFocus ? 'focusing' : 'onBreak', L) : t(isFocus ? 'readyFocus' : 'readyBreak', L);
   $('led').className = 'led' + (running ? ' on' : '');
 
@@ -111,7 +143,7 @@ export function paint(ctx) {
   $('streak').title = t('streakTip', L, { d: sk.cur });
 
   const blocking = isBlocking(S, ST);
-  $('blk').textContent = !S.block ? t('blockingOff', L) : blocking ? S.sites.length ? t('blockingOn', L, { n: S.sites.length }) : t('blockingParts', L) : !isFocus && !idle ? t('breakOpen', L) : t('blockingIdle', L);
+  $('blk').textContent = !S.block ? t('blockingOff', L) : blocking && !isFocus ? t('breakCalm', L) : blocking ? S.sites.length ? t('blockingOn', L, { n: S.sites.length }) : t('blockingParts', L) : !isFocus && !idle ? t('breakOpen', L) : t('blockingIdle', L);
   $('blkLed').className = 'led' + (blocking ? ' on' : '');
   const canBlock = here && !coveredBy(S.sites, here);
   $('blockThis').hidden = !canBlock;
@@ -148,7 +180,7 @@ function draw() {
       // Otherwise the picture doesn't change: draw it once, not 60 times a second.
       const key = ST.phase + ST.status + p.toFixed(4) + (C.full ? 'f' : 'p');
       if ((ST.status === 'running' && !still.matches) || key !== lastArt) {
-        drawArt($('art'), ST.phase === 'focus' ? TOMATO : CUP, p, dur, { cell: C.full ? 12 : 6, now: still.matches ? 0 : performance.now() });
+        drawArt($('art'), ST.phase === 'focus' ? LOOK_ART[lookOf(S, C.STATS, C.EARNED)] : CUP, p, dur, { cell: C.full ? 12 : 6, now: still.matches ? 0 : performance.now() });
         $('stage').style.setProperty('--p', p.toFixed(3));
         lastArt = key;
       }

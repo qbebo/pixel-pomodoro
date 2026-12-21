@@ -71,9 +71,9 @@ async function seen(key) {
 
 async function load() {
   const d = await getAll();
-  ctx.X = { seen: {}, ...(await chrome.storage.local.get(['wake', 'seen'])) };
+  ctx.X = { seen: {}, ...(await chrome.storage.local.get(['wake', 'seen', 'away', 'newLook'])) };
   ctx.wake = ctx.X.wake || null;
-  ctx.S = d.settings; ctx.ST = d.state; ctx.STATS = d.stats; ctx.L = langOf(ctx.S);
+  ctx.S = d.settings; ctx.ST = d.state; ctx.STATS = d.stats; ctx.EARNED = d.earned; ctx.L = langOf(ctx.S);
   applyI18n(document, ctx.L);
   document.body.dataset.phase = ctx.ST.phase;
 }

@@ -163,6 +163,20 @@ export function drawDigits(cv, text, color, cell = 6) {
 const GOLD_MAP = { '#5E1519': '#6E4510', '#FFE6DC': '#FFF8DC', '#FF9C86': '#FFE38F', '#8E1F1E': '#A8690F', '#CB3530': '#DFA226', '#F24B3D': '#FFC53D' };
 export const GOLDEN = { w: 24, h: 24, px: TOMATO.px.map(p => ({ ...p, c: GOLD_MAP[p.c] || p.c })) };
 
+// The looks you unlock: the same tomato in other colours. Zebra also has darker stripes.
+const LOOK_MAPS = {
+  yellow: { '#5E1519': '#7A4A08', '#FFE6DC': '#FFFDF0', '#FF9C86': '#FFF0A0', '#8E1F1E': '#C27A0C', '#CB3530': '#EFAE1E', '#F24B3D': '#FFD83A' },
+  zebra: { '#5E1519': '#1F3D14', '#FFE6DC': '#F6FFE0', '#FF9C86': '#CDEB8B', '#8E1F1E': '#3E6B1F', '#CB3530': '#6FA332', '#F24B3D': '#98CC48' },
+  purple: { '#5E1519': '#2A1230', '#FFE6DC': '#F6E3FF', '#FF9C86': '#C98BD6', '#8E1F1E': '#45194F', '#CB3530': '#6E2C7C', '#F24B3D': '#8F3FA0' }
+};
+const STRIPE = { '#CDEB8B': '#8DBB46', '#3E6B1F': '#264A12', '#6FA332': '#3F6E1E', '#98CC48': '#4F8426' };
+const recolour = (map, stripes) => ({ w: 24, h: 24, px: TOMATO.px.map(p => {
+  let c = map[p.c] || p.c;
+  if (stripes && map[p.c] && STRIPE[c] && (p.x + (p.y % 5 === 2 ? 1 : 0)) % 5 < 2) c = STRIPE[c];
+  return { ...p, c };
+}) });
+export const LOOK_ART = { classic: TOMATO, yellow: recolour(LOOK_MAPS.yellow), zebra: recolour(LOOK_MAPS.zebra, true), purple: recolour(LOOK_MAPS.purple), gold: GOLDEN };
+
 // A small pixel flame for the streak.
 const FLAME_ROWS = ['...r...', '..rr...', '..rYr..', '.rYYr.r', '.rYWYrr', 'rYWWWYr', 'rYWWWYr', '.rYWYr.', '..rrr..'];
 const FLAME_C = { r: '#FF5B4A', Y: '#FFC266', W: '#FFF1C9' };

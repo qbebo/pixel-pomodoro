@@ -1,5 +1,5 @@
 // The Settings tab.
-import { DEFAULT_SETTINGS, LIMITS, CHOICES, SUGGESTED, ALL_SITES, normDomain, isLocked, coveredBy, todayKey, ntfyBase, FRESH, PARTS, allowFor, liveAllow, loosens } from './core.js';
+import { MILES, DEFAULT_SETTINGS, LIMITS, CHOICES, TONES, SUGGESTED, ALL_SITES, normDomain, isLocked, coveredBy, todayKey, ntfyBase, FRESH, PARTS, allowFor, liveAllow, loosens } from './core.js';
 import { t } from './i18n.js';
 import { allowPicker, addAllow, allowName } from './allow.js';
 
@@ -148,7 +148,8 @@ export function init(ctx) {
   /* sound */
   $('vol').oninput = () => $('vol').style.setProperty('--v', $('vol').value * 100 + '%');
   $('vol').onchange = () => save({ volume: Number($('vol').value) });
-  $('test').onclick = () => chrome.runtime.sendMessage({ to: 'bg', action: 'chime', arg: Number($('vol').value) });
+  $('test').onclick = () => chrome.runtime.sendMessage({ to: 'bg', action: 'chime', arg: { volume: Number($('vol').value), tone: C.S.tone } });
+  $('tone').onchange = () => { save({ tone: $('tone').value }); chrome.runtime.sendMessage({ to: 'bg', action: 'chime', arg: { volume: C.S.volume, tone: $('tone').value } }); };
 
   /* phone alerts */
   $('topicCopy').onclick = async () => { try { await navigator.clipboard.writeText(C.S.ntfyTopic); toast(t('pCopied', C.L)); } catch (e) {} };
@@ -228,13 +229,13 @@ export function init(ctx) {
   /* general */
   $('lang').onchange = () => save({ lang: $('lang').value });
   $('clearStats').onclick = async () => {
-    if (await ask(t('sResetStats', C.L), t('confirmStats', C.L), t('oClear', C.L))) { await chrome.storage.local.set({ stats: {} }); toast(t('oCleared', C.L)); }
+    if (await ask(t('sResetStats', C.L), t('confirmStats', C.L), t('oClear', C.L))) { await chrome.storage.local.remove(['earned', 'newLook', 'away']); await chrome.storage.local.set({ stats: {}, settings: { ...C.S, look: 'classic' } }); toast(t('oCleared', C.L)); }
   };
   $('resetAll').onclick = async () => {
     if (!(await ask(t('sResetAll', C.L), t('confirmAll', C.L), t('oReset', C.L)))) return;
     // Your quotes and language stay. A running strict session keeps its locks.
     const fresh = { ...DEFAULT_SETTINGS, ...FRESH };
-    const keep = { myQuotes: C.S.myQuotes, myLines: C.S.myLines, lang: C.S.lang, ntfyTopic: C.S.ntfyTopic, ntfyServer: C.S.ntfyServer };
+    const keep = { look: C.S.look, myQuotes: C.S.myQuotes, myLines: C.S.myLines, lang: C.S.lang, ntfyTopic: C.S.ntfyTopic, ntfyServer: C.S.ntfyServer };
     if (isLocked(C.S, C.ST)) Object.assign(keep, { sites: [...new Set([...DEFAULT_SETTINGS.sites, ...C.S.sites])], block: true, strict: true, parts: Object.keys(PARTS), allow: C.S.allow });
     const next = { ...fresh, ...keep };
     if (loosens(C.S, next) && !(await ctx.wait())) return;
@@ -244,8 +245,8 @@ export function init(ctx) {
 
   /* backup */
   $('exportBtn').onclick = async () => {
-    const { settings = {}, stats = {} } = await chrome.storage.local.get(['settings', 'stats']);
-    const blob = new Blob([JSON.stringify({ app: 'pixel-pomodoro', version: 1, saved: new Date().toISOString(), settings, stats }, null, 2)], { type: 'application/json' });
+    const { settings = {}, stats = {}, earned = {} } = await chrome.storage.local.get(['settings', 'stats', 'earned']);
+    const blob = new Blob([JSON.stringify({ app: 'pixel-pomodoro', version: 1, saved: new Date().toISOString(), settings, stats, earned }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `pixel-pomodoro-backup-${todayKey()}.json`;
     document.body.append(a); a.click(); a.remove();
@@ -265,12 +266,13 @@ export function init(ctx) {
     try { data = cleanBackup(JSON.parse(await f.text())); } catch (e) { data = null; }
     if (!data) { toast(t('impBad', C.L)); return; }
     if (!(await ask(t('impAsk', C.L), t('impBody', C.L), t('impYes', C.L)))) return;
-    const { stats = {} } = await chrome.storage.local.get('stats');
+    const { stats = {}, earned = {} } = await chrome.storage.local.get(['stats', 'earned']);
+    Object.assign(earned, data.earned);
     for (const [k, e] of Object.entries(data.stats)) if (!stats[k] || e.n > stats[k].n) stats[k] = e;
     let settings = { ...DEFAULT_SETTINGS, ...data.settings };
     if (isLocked(C.S, C.ST)) settings = { ...settings, block: true, strict: true, sites: [...new Set([...C.S.sites, ...settings.sites])], parts: [...new Set([...C.S.parts, ...settings.parts])], allow: C.S.allow };
     if (loosens(C.S, settings) && !(await ctx.wait())) return;
-    await chrome.storage.local.set({ settings, stats });
+    await chrome.storage.local.set({ settings, stats, earned });
     toast(t('impDone', C.L));
   };
   if (q.get('at') === 'backup') setTimeout(() => {
@@ -312,7 +314,9 @@ function cleanBackup(raw) {
     if (e.tasks && typeof e.tasks === 'object') x.tasks = Object.fromEntries(Object.entries(e.tasks).filter(([n, c]) => typeof n === 'string' && Number.isFinite(c)).slice(0, 50).map(([n, c]) => [n.slice(0, 60), c]));
     stats[k] = x;
   }
-  return { settings: s, stats };
+  const earned = {};
+  for (const m of MILES) if (raw.earned && Number.isFinite(raw.earned[m.id])) earned[m.id] = raw.earned[m.id];
+  return { settings: s, stats, earned };
 }
 
 // An allowed page from a backup is read again from its address, so it can't hold anything unexpected.
@@ -405,6 +409,11 @@ export function paint(ctx) {
   $('vol').value = S.volume; $('vol').style.setProperty('--v', S.volume * 100 + '%');
   $('vol').disabled = $('test').disabled = !S.sound;
   $('volRow').classList.toggle('dis', !S.sound);
+
+  fillSelect($('tone'), TONES, v => t('tone_' + v, L), S.tone);
+  $('tone').disabled = !S.sound; $('toneRow').classList.toggle('dis', !S.sound);
+  fillSelect($('remindAt'), CHOICES.remindAt, m => new Date(2020, 0, 1, 0, m).toLocaleTimeString(L === 'ar' ? 'ar-EG' : undefined, { hour: 'numeric', minute: '2-digit' }), S.remindAt);
+  $('remindAt').disabled = !S.remind; $('remindRow').classList.toggle('dis', !S.remind);
 
   $('phoneSetup').hidden = $('phoneMore').hidden = !S.phone;
   $('topic').textContent = S.ntfyTopic;
