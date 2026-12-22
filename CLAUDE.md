@@ -11,6 +11,7 @@ node tests/run.mjs                    # all tests, side by side
 node tests/run.mjs core               # only the files whose name starts with "core" (several names are fine)
 node tests/live.mjs "<browser path>"  # blocking on the real sites, in Brave, Edge or Chrome with an empty profile
 python tools/build_zip.py             # store zip: dist/Pixel-Pomodoro-<version>.zip
+node tools/store_images.mjs           # store pictures again, both languages (store/images); a part of a name makes only those
 ```
 
 - The tests need Playwright (resolvable with `require('playwright')`, it is not in the repo) and `openssl`. `core.test.mjs` tests pure functions and takes under a second. The other files load the real extension in Chromium through `tests/lib.mjs`, with every website answered by a local server. There is no filter for one check inside a file.

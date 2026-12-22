@@ -26,6 +26,8 @@ br.stdio[4].on('data', d => {
     if (w) { waiting.delete(m.id); m.error ? w[1](new Error(m.error.message)) : w[0](m.result); }
   }
 });
+br.on('exit', code => { if (!done) { console.log('FAIL  the browser closed by itself (' + code + ')'); process.exit(1); } });
+let done = false;
 const cdp = (method, params = {}, sessionId) => new Promise((ok, no) => {
   const id = ++n; waiting.set(id, [ok, no]);
   setTimeout(() => { if (waiting.delete(id)) no(new Error(method + ' timed out')); }, 40000).unref();
@@ -85,7 +87,7 @@ try {
     await p.shot('youtube-video');
     // Search results show Shorts, and the button in the side bar is always there.
     await p.go('https://www.youtube.com/results?search_query=calculus+shorts', 4000);
-    const from = await p.url();
+    const from = await p.until(async () => { const x = await p.url(); return x.includes('/results') && x; }) || await p.url(); // the page can still be on its way
     // A real Shorts link on the page, clicked the way YouTube itself handles it.
     const link = await p.until(() => p.run(`(() => { const a = [...document.querySelectorAll('a[href^="/shorts/"], ytd-guide-entry-renderer a[title="Shorts"], ytd-mini-guide-entry-renderer a[title="Shorts"]')].find(a => a.offsetParent); return a ? (a.scrollIntoView({ block: 'center' }), a.click(), a.getAttribute('href') || 'the Shorts button') : ''; })()`), 25000);
     if (!link) skip('clicking a Short inside YouTube', 'no Shorts link on this page');
@@ -166,6 +168,7 @@ try {
 } catch (e) { bad++; console.log('FAIL  could not run  -> ' + e.message); }
 
 console.log(`\n${bad ? bad + ' failed' : 'Everything that could be checked passed'}. Screenshots: ${shots}`);
+done = true;
 await cdp('Browser.close').catch(() => {});
 await wait(1500);
 fs.rmSync(path.join(dir, 'profile'), { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
