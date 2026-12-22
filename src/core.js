@@ -230,6 +230,15 @@ export function streaks(stats, now = new Date()) {
 export const goldenCount = stats => Object.values(stats).filter(e => e.golden).length;
 
 // What to do on a break: stretch, walk or drink water, a different one each time.
+// A slow breath on a break: 4 seconds in, 6 out. `b` goes from 0 (empty) to 1 (full), `show` fades the word.
+// The words stop after a minute, so the break isn't spent looking at the screen.
+export function breath(gone, duration) {
+  const at = Math.max(0, gone) % 10000, inn = at < 4000, t = inn ? at : at - 4000, len = inn ? 4000 : 6000;
+  const wave = (1 - Math.cos(Math.PI * t / len)) / 2;
+  const words = gone >= 0 && gone < Math.min(60000, duration * 0.4);
+  return { inn, b: inn ? wave : 1 - wave, show: words ? Math.min(1, t / 600, (len - t) / 600) : 0 };
+}
+
 export const breakIdea = (st, list) => list[(st.idea || 0) % list.length];
 
 /* ---------- a little more time ---------- */

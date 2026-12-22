@@ -89,6 +89,8 @@ async function command(action, arg) {
     n = next(st, s, false, now);
   } else if (action === 'phase') {
     if (st.status !== 'idle' || !['focus', 'short', 'long'].includes(arg)) return false;
+    // Picking a break by hand brings the next suggestion too.
+    if (arg !== 'focus' && arg !== st.phase) n.idea = (st.idea || 0) + 1;
     n.phase = arg;
   } else if (action === 'task') {
     n.task = String(arg || '').replace(/\s+/g, ' ').trim().slice(0, 60);

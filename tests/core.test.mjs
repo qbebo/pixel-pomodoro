@@ -1,6 +1,6 @@
 import { check, eq, done } from './lib.mjs';
 import { t, fmtPomos } from '../src/i18n.js';
-import { allowFor, allowRegex, blockHit, blockRules, needsWait, loosens, DEFAULT_SETTINGS } from '../src/core.js';
+import { allowFor, allowRegex, blockHit, blockRules, needsWait, breath, loosens, DEFAULT_SETTINGS } from '../src/core.js';
 const kinds = u => allowFor(u).map(a => a.k + ':' + a.v);
 eq('video link', kinds('https://www.youtube.com/watch?v=abcDEF12345&t=5s'), ['video:abcDEF12345']);
 eq('video in a playlist offers both', kinds('youtube.com/watch?v=abcDEF12345&list=PLxyz_123'), ['video:abcDEF12345', 'list:PLxyz_123']);
@@ -35,6 +35,10 @@ check('loosens: a parent site is not looser', !loosens({ ...S, sites: ['m.x.com'
 check('loosens: allowing a page', loosens(S, { ...S, allow: g.allow }) && !loosens(g, { ...g, allow: [] }));
 check('loosens: strict to wait', loosens({ ...S, strict: true }, { ...S, wait: true }) && !loosens(w, { ...S, strict: true }));
 for (const a of [...v.allow, ...g.allow]) check('regex under the browser limit', allowRegex(a).length < 500);
+// breathing on a break
+eq('4 seconds in, 6 out', [0, 2000, 4000, 7000, 9999].map(g => { const a = breath(g, 3e5); return [a.inn, Math.round(a.b * 10) / 10]; }), [[true, 0], [true, 0.5], [false, 1], [false, 0.5], [false, 0]]);
+eq('the words stop after a minute', [breath(2000, 3e5).show, breath(62000, 3e5).show], [1, 0]);
+
 // words that change with the number
 eq('one day, two days', [t('left_streak', 'en', { n: 1 }), t('left_streak', 'en', { n: 2 })], ['1 day to go', '2 days to go']);
 eq('Arabic days', [1, 2, 5, 12].map(n => t('left_streak', 'ar', { n })), ['باقي يوم واحد', 'باقي يومان', 'باقي 5 أيام', 'باقي 12 يومًا']);

@@ -333,7 +333,10 @@ details.server .hint{color:var(--dim);margin-top:4px}
 
 /* +5 minutes, next to the state of the timer */
 .label .chip{height:24px;padding-inline:9px;font-size:12px;border-radius:8px;margin-inline-start:4px}
-#vTimer .note.idea{color:var(--text);font-size:15px;font-weight:600}
+.idea{text-align:center;color:var(--muted);font-size:13.5px;font-weight:500;line-height:1.35;margin-top:-5px;animation:fadeIn .24s ease-out}
+/* the breathing word sits in the cup, whose middle is a little left of the picture's */
+.breath{position:absolute;left:calc(50% - var(--cell,6px));top:calc(50% + var(--cell,6px)*.5);transform:translate(-50%,-50%);opacity:0;white-space:nowrap;pointer-events:none;color:var(--text);font-size:clamp(12px,calc(var(--cell,6px)*1.5),24px);font-weight:500}
+body.full .idea{font-size:17px;margin-top:0}
 
 /* milestones and looks */
 .weekline{color:var(--dim);font-size:12.5px;margin-top:12px}
@@ -412,6 +415,7 @@ body.full .panel .seg{width:330px;flex:none}
   body.full #vTimer .controls{grid-area:controls}
   body.full #vTimer .note{grid-area:note;margin:0}
   body.full #vTimer .foot{grid-area:foot}
+  body.full #vTimer .idea{grid-area:quote;align-self:start;justify-self:center}
   body.full #vTimer .quote{grid-area:quote;align-self:center;margin:0 auto}
 }
 /* The come-back screen fits on one screen the same way: words and buttons left, tomato right. */

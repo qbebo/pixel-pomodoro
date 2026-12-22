@@ -83,7 +83,8 @@ export const CUP = buildCup();
 const POP = 420; // ms a new pixel takes to land
 
 // Draws a sprite with `progress` (0 to 1) of its pixels filled in.
-export function drawArt(cv, art, progress, durationMs, { cell = 8, ghost = true, now = performance.now() } = {}) {
+// With `breath` (0 to 1) the steam of the cup rises and sinks with it.
+export function drawArt(cv, art, progress, durationMs, { cell = 8, ghost = true, now = performance.now(), breath = null } = {}) {
   const dpr = globalThis.devicePixelRatio || 1, W = art.w * cell, H = art.h * cell;
   if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
   const g = cv.getContext('2d');
@@ -97,8 +98,16 @@ export function drawArt(cv, art, progress, durationMs, { cell = 8, ghost = true,
     g.fillRect(p.x * cell + 0.5, p.y * cell + 0.5, cell - 1, cell - 1);
   }
 
+  if (breath !== null) for (const p of art.px) if (p.a) {
+    g.globalAlpha = 0.5 * Math.min(1, Math.max(0, breath * 7 - (6 - p.y)));
+    g.fillStyle = p.c;
+    g.fillRect(p.x * cell + 0.5, p.y * cell + 0.5, cell - 1, cell - 1);
+    g.globalAlpha = 1;
+  }
+
   for (let i = 0; i < filled; i++) {
     const p = art.px[i];
+    if (breath !== null && p.a) continue;
     const since = (progress - (i + 1) / N) * durationMs;
     let s = 1, flash = 0;
     if (since >= 0 && since < POP) {
@@ -115,9 +124,9 @@ export function drawArt(cv, art, progress, durationMs, { cell = 8, ghost = true,
   }
 
   // The next pixel glows softly so you can see the timer is alive.
-  if (filled < N && progress > 0) {
+  if (filled < N && progress > 0 && !(breath !== null && art.px[filled].a)) {
     const p = art.px[filled];
-    g.globalAlpha = 0.25 + 0.25 * (0.5 + 0.5 * Math.sin(now / 640));
+    g.globalAlpha = 0.25 + 0.25 * (breath ?? (0.5 + 0.5 * Math.sin(now / 640)));
     g.fillStyle = p.c;
     g.fillRect(p.x * cell, p.y * cell, cell, cell);
     g.globalAlpha = 1;

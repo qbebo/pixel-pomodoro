@@ -85,5 +85,32 @@ check('after the session, "no" takes the time out but keeps the tomato', ms1 > m
 await x.setS({ awayNote: false }); await x.run('focus', { gone: 12, sid: 7 });
 await leave('idle', 10); await back();
 check('turned off, it never asks', !(await x.get('away')));
+// breathing
+await x.run('short', { mins: 5, gone: 0 });
+await app.bringToFront(); // a tab in the background isn't drawn
+const words = new Set(), glow = new Set();
+for (let i = 0; i < 16; i++) { await wait(500); const r = await app.evaluate(() => [document.getElementById('breath').style.opacity > 0.9 && document.getElementById('breath').textContent, document.getElementById('stage').style.getPropertyValue('--b')]); if (r[0]) words.add(r[0]); glow.add(r[1]); }
+eq('a running break breathes in and out', [...words], ['Breathe in', 'Breathe out']);
+check('and the picture moves with it', glow.size > 8, [...glow]);
+await x.run('focus', { gone: 5 });
+eq('never during focus', await app.evaluate(() => [document.getElementById('breath').style.opacity, document.getElementById('stage').style.getPropertyValue('--b')]), ['0', '0']);
+check('no emoji in the suggestion', !/\p{Extended_Pictographic}/u.test(ideas.join('')));
+const small = await x.app('timer', true); await x.run('short', { mins: 5, gone: 1 });
+eq('the popup shows a break without scrolling', await small.evaluate(() => { const v = document.getElementById('views'); return Math.max(0, v.scrollHeight - v.clientHeight); }), 0);
+await small.close();
+
+// the suggestion when breaks are only picked, and where it sits
+await x.stop();
+const picked = [];
+for (const b of ['short', 'long', 'short']) { await app.click(`#phases [data-p=${b}]`); await wait(300); picked.push(await app.textContent('#idea')); }
+eq('picking a break brings another suggestion each time', new Set(picked).size, 3);
+for (const lang of ['en', 'ar']) {
+  await x.setS({ lang });
+  for (const [w, h] of [[1366, 641], [1093, 512], [1920, 950], [1920, 1200]]) {
+    await app.setViewportSize({ width: w, height: h }); await wait(250);
+    const r = await app.evaluate(() => { const b = id => document.getElementById(id).getBoundingClientRect(); return { cup: b('art').toJSON(), idea: b('idea').toJSON(), quote: document.getElementById('quote').hidden, over: document.documentElement.scrollHeight - innerHeight }; });
+    check(`${lang} ${w}x${h}: it is under the cup, with no scrolling`, r.idea.top >= r.cup.bottom - 1 && Math.abs(r.idea.left + r.idea.width / 2 - r.cup.left - r.cup.width / 2) < 3 && r.quote && r.over <= 0, r);
+  }
+}
 eq('no page errors', x.errors, []);
 await x.close(); done();

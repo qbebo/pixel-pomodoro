@@ -1,5 +1,5 @@
 // The Timer tab: the pixel tomato, the clock, the controls and today's goal.
-import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy, PARTS, canAddTime, canFlow, breakIdea, lookOf, weekStart, weekSum } from './core.js';
+import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy, PARTS, canAddTime, canFlow, breakIdea, breath, lookOf, weekStart, weekSum } from './core.js';
 import { t, tList, fmtSpent, fmtPomos } from './i18n.js';
 import { LOOK_ART, CUP, FLAME, drawArt, drawDigits, drawSprite, prep } from './sprites.js';
 import { still, squares } from './motion.js';
@@ -11,7 +11,6 @@ export function init(ctx) {
   C = ctx;
   const { $, send } = ctx;
   drawSprite(prep($('flame'), 14, 18), FLAME, 0, 0, 2);
-  $('quote').hidden = !ctx.full;
 
   $('main').onclick = () => send(C.ST.status === 'running' ? 'pause' : 'start');
   // Leaving a focus session early may ask for a short wait first.
@@ -63,6 +62,7 @@ function fit() {
     const gap = parseFloat(getComputedStyle(view).rowGap) || 0, rest = [...view.children].filter(e => !e.hidden && e.id !== 'stage');
     cell = size(innerHeight - top - 48 - rest.reduce((a, e) => a + e.offsetHeight + gap, 0), 18);
   }
+  $('stage').style.setProperty('--cell', cell + 'px');
   lastArt = lastDigits = '';
 }
 
@@ -138,7 +138,9 @@ export function paint(ctx) {
 
   const isFocus = ST.phase === 'focus';
   $('more').hidden = !canAddTime(S, ST);
+  // On a break the suggestion is the caption of the cup, where the quote is during focus.
   $('idea').hidden = isFocus;
+  $('quote').hidden = !ctx.full || !isFocus;
   $('idea').textContent = breakIdea(ST, tList('ideas', L));
   $('label').textContent = ST.status === 'paused' ? t('paused', L) : running ? t(isFocus ? 'focusing' : 'onBreak', L) : t(isFocus ? 'readyFocus' : 'readyBreak', L);
   $('led').className = 'led' + (running ? ' on' : '');
@@ -201,9 +203,15 @@ function draw() {
       const dur = ST.duration || phaseDuration(ST.phase, S), p = progress(ST, S, now);
       // While running, the newest pixels pop in and the next one glows, so draw every frame.
       // Otherwise the picture doesn't change: draw it once, not 60 times a second.
+      // On a running break the steam, the glow and a word breathe together.
+      const air = ST.status === 'running' && ST.phase !== 'focus' ? breath(dur - timeLeft(ST, S, now), dur) : null, word = $('breath');
+      if (air && air.show) { const w = t(air.inn ? 'breathIn' : 'breathOut', L); if (word.textContent !== w) word.textContent = w; }
+      word.style.opacity = air ? air.show : 0;
+      const b = !air ? null : still.matches ? 0.5 : air.b;
+      $('stage').style.setProperty('--b', b === null ? 0 : b.toFixed(3));
       const key = ST.phase + ST.status + p.toFixed(4) + cell;
       if ((ST.status === 'running' && !still.matches) || key !== lastArt) {
-        drawArt($('art'), ST.phase === 'focus' ? LOOK_ART[lookOf(S, C.STATS, C.EARNED)] : CUP, p, dur, { cell, now: still.matches ? 0 : performance.now() });
+        drawArt($('art'), ST.phase === 'focus' ? LOOK_ART[lookOf(S, C.STATS, C.EARNED)] : CUP, p, dur, { cell, breath: b, now: still.matches ? 0 : performance.now() });
         $('stage').style.setProperty('--p', p.toFixed(3));
         lastArt = key;
       }
