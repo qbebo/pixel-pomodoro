@@ -11,7 +11,7 @@ and a cup of tea fills up during breaks. Distracting sites are blocked during fo
 - A 15-second wait before you leave a session early (the first minute is free)
 - A block screen with a quote, the time left and a small tomato
 - Strict mode: a focus session can't be paused, skipped or reset
-- Breaks suggest a stretch, a walk or a glass of water, and short videos can stay closed on breaks too
+- Breaks open a pixel window: the sun breathes with you for a minute, then it suggests a stretch, a walk or a glass of water, and short videos can stay closed on breaks too
 - +5 minutes, and "Keep going" for 5 minutes after a session ends
 - If you leave the computer during focus, it asks on return whether that time counts
 - A chime in four sounds, and notifications when time is up
