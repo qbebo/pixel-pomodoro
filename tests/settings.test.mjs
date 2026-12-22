@@ -86,7 +86,7 @@ for (const lang of ['en', 'ar']) for (const phase of ['focus', 'short']) {
   }
 }
 await t.setViewportSize({ width: 1366, height: 641 });
-for (const lang of ['en', 'ar']) { await x.setS({ lang }); await wait(200); check('timer on the left, tomato on the right: ' + lang, await t.evaluate(() => document.getElementById('main').getBoundingClientRect().right < document.getElementById('art').getBoundingClientRect().left)); }
+for (const lang of ['en', 'ar']) { await x.setS({ lang }); await wait(200); check('the timer is where reading starts, the tomato on the other side: ' + lang, await t.evaluate(ar => { const m = document.getElementById('main').getBoundingClientRect(), a = document.getElementById('art').getBoundingClientRect(); return ar ? a.right < m.left : m.right < a.left; }, lang === 'ar')); }
 eq('the timer page needs no scrolling', over, []);
 eq('no page errors', x.errors, []);
 // calm motion
@@ -109,8 +109,8 @@ eq('no page errors', x.errors, []);
     const b = await x.app('back'), over = [];
     for (const [w, h] of [[1366, 768], [1366, 641], [1280, 580], [1093, 512], [1920, 950]]) { await b.setViewportSize({ width: w, height: h }); await wait(150); const o = await b.evaluate(() => document.documentElement.scrollHeight - innerHeight); if (o > 0) over.push([w, h, o]); }
     eq(`${lang}: the come-back screen fits without scrolling`, over, []);
-    const pos = await b.evaluate(() => [document.getElementById('imBack').getBoundingClientRect().right, document.getElementById('wakeArt').getBoundingClientRect().left]);
-    check(`${lang}: its button is left, the tomato right`, pos[0] < pos[1], pos);
+    const pos = await b.evaluate(() => [document.getElementById('imBack').getBoundingClientRect().right, document.getElementById('wakeArt').getBoundingClientRect().left, document.getElementById('imBack').getBoundingClientRect().left, document.getElementById('wakeArt').getBoundingClientRect().right]);
+    check(`${lang}: its button is where reading starts, the tomato on the other side`, lang === 'ar' ? pos[3] < pos[2] : pos[0] < pos[1], pos);
     await b.close();
   }
   await x.bg(() => chrome.storage.local.remove('wake')); await x.setS({ lang: 'en' });

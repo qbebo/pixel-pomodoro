@@ -24,6 +24,7 @@ export async function launch({ settings, lang = 'en', stats } = {}) {
     channel: 'chromium', headless: true, viewport: { width: 1100, height: 800 }, locale: lang === 'ar' ? 'ar-EG' : 'en-US',
     args: [`--disable-extensions-except=${ROOT}`, `--load-extension=${ROOT}`, `--host-resolver-rules=MAP * 127.0.0.1:${srv.address().port}`, '--ignore-certificate-errors', '--no-proxy-server']
   });
+  await ctx.addInitScript(() => { globalThis.__ppHour = 12; }); // noon outside the window, whenever the tests run
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');
   const id = sw.url().split('/')[2];
   const errors = [];

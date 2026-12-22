@@ -51,13 +51,21 @@ body:not(.full) #vTimer.live .phases{display:none}
 #vTimer .ctl .i{width:16px;height:16px}
 .clock{display:flex;flex-direction:column;align-items:center;gap:8px}
 .label{min-height:28px;font-size:13px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px}
+.label{white-space:nowrap}
 .label .dots{margin-inline-start:4px}
+.dots.many{gap:3px}
+.dots.many i{width:6px;height:6px}
 .task{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--dim);cursor:text;transition:border-color .2s,background .2s}
 .task:focus-within{border-color:color-mix(in srgb,var(--acc) 50%,transparent);background:var(--card2)}
 .task.set{color:var(--acc)}
 .task .i{width:15px;height:15px}
 .task input{flex:1;min-width:0;height:100%;background:none;border:0;outline:none;font-size:13.5px;font-weight:550;color:var(--text)}
 .task input::placeholder{color:var(--dim);font-weight:500}
+/* the last tasks, under the field */
+.task{position:relative}
+.recent{position:absolute;z-index:6;top:calc(100% + 5px);inset-inline:-1px;padding:4px;border-radius:13px;background:#251B18;border:1px solid var(--line2);box-shadow:0 18px 34px -12px rgba(0,0,0,.75);animation:fadeIn .14s ease-out}
+.recent div{padding:7px 10px;border-radius:9px;font-size:13.5px;font-weight:550;line-height:1.35;color:var(--text);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent div:hover,.recent div[aria-selected=true]{background:rgba(255,238,224,.09)}
 .controls{display:flex;align-items:center;justify-content:center;gap:8px}
 .locked{display:flex;align-items:center;justify-content:center;gap:12px;min-height:46px;padding:4px 16px;border-radius:15px;color:var(--gold);background:color-mix(in srgb,var(--gold) 8%,transparent);border:1px solid color-mix(in srgb,var(--gold) 26%,transparent)}
 .locked span{display:flex;flex-direction:column;line-height:1.3}
@@ -110,9 +118,18 @@ body.full .hero h1{font-size:34px}
 body.full .hero p{font-size:14px}
 .bed{display:flex;flex-direction:column;align-items:center;gap:6px}
 .beds{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);text-align:center;font-size:12px;color:var(--muted);line-height:1.35}
+.bed canvas{cursor:pointer}
+.beds button{padding:3px 0 4px;border-radius:9px;font-size:inherit;line-height:inherit;color:inherit}
+.beds button:hover{background:rgba(255,238,224,.06)}
+.beds button[aria-pressed=true]{background:rgba(255,238,224,.11);color:var(--text)}
+.bedday{padding:11px 14px;border-radius:15px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--muted);animation:fadeIn .2s ease-out}
+.bedday>b{display:block;color:var(--text);font-size:14.5px}
+.bedday i{font-style:normal;color:var(--gold)}
+.bedday .tasks{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .beds b{display:block;font-size:15px;color:var(--text);font-variant-numeric:tabular-nums}
 .beds b.gold{color:var(--gold)}
-.beds .now{color:var(--text);font-weight:650}
+.beds .now{color:var(--text)}
+.beds button.now{font-weight:650}
 body:not(.full) #vGarden .hero p,body:not(.full) .tile .u{display:none}
 body:not(.full) .hero h1{font-size:20px}
 body:not(.full) .tile{padding:10px 13px;gap:3px;border-radius:15px}
@@ -167,8 +184,8 @@ body.full .legend .c{width:14px;height:14px}
 .dayrow .n{order:2}
 .dayrow .row2{order:3;grid-column:1/-1;display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden}
 .dayrow .tasks{order:4;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}
-.dayrow .tasks span{font-size:12px;color:var(--muted);padding:2px 9px;border-radius:99px;background:var(--card2);border:1px solid var(--line)}
-.dayrow .tasks span b{color:var(--dim);font-weight:600;margin-inline-start:4px}
+.dayrow .tasks span,.bedday .tasks span{font-size:12px;color:var(--muted);padding:2px 9px;border-radius:99px;background:var(--card2);border:1px solid var(--line)}
+.dayrow .tasks span b,.bedday .tasks span b{color:var(--dim);font-weight:600;margin-inline-start:4px}
 body.full .dayrow{grid-template-columns:150px 1fr auto}
 body.full .dayrow>*{order:0}
 body.full .dayrow .row2{grid-column:auto}
@@ -261,6 +278,9 @@ body:not(.full) .time.gold .step{max-width:200px;margin:0 auto;width:100%}
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast .i{color:var(--mint)}
 .toast .btn{height:30px}
+/* In the popup it stays below the buttons. */
+body:not(.full) .toast{bottom:5px;min-height:36px;padding-block:4px;font-size:13px}
+body:not(.full) .toast .btn{height:27px}
 dialog{margin:auto;border:1px solid var(--line2);border-radius:20px;background:#1C1512;color:var(--text);padding:22px;width:min(420px,calc(100% - 28px));box-shadow:0 30px 80px -20px rgba(0,0,0,.8)}
 dialog::backdrop{background:rgba(5,3,2,.6);backdrop-filter:blur(3px)}
 dialog h3{font-family:var(--display);font-size:18px;margin-bottom:6px}
@@ -333,17 +353,28 @@ details.server .hint{color:var(--dim);margin-top:4px}
 .label .chip{height:28px;padding-inline:11px;font-size:12.5px;border-radius:8px;margin-inline-start:4px}
 /* ===== breaks: a window to look out of, one line that says what to do, and quiet buttons ===== */
 /* The breathing guide and the suggestion share one place, so nothing moves. */
-.rest{display:grid;place-items:center;align-content:center;min-height:62px;text-align:center}
-.guide,.then{grid-area:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:opacity .6s}
+.rest{display:grid;place-items:center;align-content:center;min-height:78px;text-align:center}
+.guide,.then{grid-area:1/1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:opacity .6s}
 .rest:not(.guiding) .guide,.rest.guiding .then{opacity:0;pointer-events:none}
-.guide b,.then p{font-family:var(--display);font-size:20px;font-weight:600;line-height:1.25;letter-spacing:-.01em;color:var(--text);text-wrap:balance}
+.yield{grid-area:1/1;opacity:0;font-family:var(--display);font-size:20px;font-weight:650;color:var(--gold);transition:opacity .3s;text-wrap:balance;pointer-events:none}
+.rest.reaping .yield{opacity:1}
+.rest.reaping .guide,.rest.reaping .then{opacity:0;pointer-events:none;transition:none}
+.chips{display:flex;gap:6px}
+/* What the tomato says: a pixel speech bubble, with its tail under the tomato in the window. */
+.say{position:relative;max-width:100%;min-width:calc(var(--tail,-80px)*-2 + 44px);padding:7px 14px;font-size:15px;font-weight:600;line-height:1.3;color:#2A1C17;background:#F6ECDD;text-wrap:balance;
+  clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px))}
+.then{padding-top:8px}
+.then::before{content:"";position:absolute;top:0;left:calc(50% + var(--tail,-80px) - 6px);width:12px;height:8px;background:#F6ECDD;clip-path:polygon(0 100%,0 4px,4px 4px,4px 0,8px 0,8px 4px,12px 4px,12px 100%)}
+.guide b{font-family:var(--display);font-size:20px;font-weight:600;line-height:1.25;letter-spacing:-.01em;color:var(--text);text-wrap:balance}
 .pips{display:flex;gap:5px}
 .pips i{width:10px;height:10px;background:rgba(255,238,224,.14);transition:background-color .3s}
 .pips i.on{background:var(--gold)}
 .then .chip{height:26px;padding-inline:10px;font-size:12.5px;border-radius:8px;white-space:nowrap}
-body.full .rest{min-height:88px;place-items:start center;align-content:start}
-body.full .guide,body.full .then{justify-content:flex-start;gap:12px}
-body.full .guide b,body.full .then p{font-size:28px;line-height:1.2}
+body.full .rest{min-height:94px;place-items:start center;align-content:start}
+body.full .guide,body.full .then{justify-content:flex-start;gap:10px}
+body.full .guide{padding-top:6px}
+body.full .say{font-size:18px;padding:10px 20px}
+body.full .yield,body.full .guide b{font-size:28px;line-height:1.2}
 body.full .pips{gap:6px}
 body.full .pips i{width:12px;height:12px}
 body.full .then .chip{height:30px;padding-inline:12px;font-size:13px}
@@ -434,9 +465,7 @@ body.full .panel .seg{width:330px;flex:none}
   body.full #vTimer:not([hidden]){display:grid;max-width:948px;min-height:calc(100vh - var(--top,66px));padding:12px 24px;column-gap:40px;row-gap:14px;align-content:center;
     grid-template-columns:440px minmax(0,1fr);
     grid-template-areas:"notice notice" "phases art" "clock art" "task art" "controls art" "foot quote"}
-  /* The timer is on the left and the tomato on the right in Arabic too. */
-  [dir=rtl] body.full #vTimer:not([hidden]){grid-template-columns:minmax(0,1fr) 440px;
-    grid-template-areas:"notice notice" "art phases" "art clock" "art task" "art controls" "quote foot"}
+  /* The controls are where you start to read: on the left, and in Arabic on the right. The grid turns by itself. */
   body.full #vTimer .phases{grid-area:phases;align-self:center}
   body.full #vTimer .notice{grid-area:notice}
   body.full #vTimer .stage{grid-area:art}
@@ -447,15 +476,12 @@ body.full .panel .seg{width:330px;flex:none}
   body.full #vTimer .rest{grid-area:quote;align-self:start}
   body.full #vTimer .quote{grid-area:quote;align-self:center;margin:0 auto}
 }
-/* The come-back screen fits on one screen the same way: words and buttons left, window right. */
+/* The come-back screen fits on one screen the same way: words and buttons first, then the window (the other way around in Arabic). */
 @media (min-width:900px){
   body.full #vBack{min-height:calc(100vh - var(--top,66px));padding:12px 24px;justify-content:center}
   body.full .wake{display:grid;grid-template-columns:440px minmax(0,1fr);column-gap:40px;row-gap:14px;justify-items:center;align-content:center;padding:0}
   body.full .wake>*{grid-column:1}
   body.full .wake .ring{grid-column:2;grid-row:1/span 8;align-self:center}
-  [dir=rtl] body.full .wake{grid-template-columns:minmax(0,1fr) 440px}
-  [dir=rtl] body.full .wake>*{grid-column:2}
-  [dir=rtl] body.full .wake .ring{grid-column:1}
 }
 @media (min-width:900px) and (max-height:600px){
   body.full .wake{row-gap:8px}

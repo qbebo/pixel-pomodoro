@@ -1,6 +1,6 @@
 import { check, eq, done } from './lib.mjs';
-import { t, fmtPomos } from '../src/i18n.js';
-import { allowFor, allowRegex, blockHit, blockRules, needsWait, breath, loosens, DEFAULT_SETTINGS } from '../src/core.js';
+import { t, tList, fmtPomos } from '../src/i18n.js';
+import { allowFor, allowRegex, blockHit, blockRules, needsWait, breath, loosens, freshDay, recentTasks, dayTime, breakAct, DEFAULT_SETTINGS } from '../src/core.js';
 const kinds = u => allowFor(u).map(a => a.k + ':' + a.v);
 eq('video link', kinds('https://www.youtube.com/watch?v=abcDEF12345&t=5s'), ['video:abcDEF12345']);
 eq('video in a playlist offers both', kinds('youtube.com/watch?v=abcDEF12345&list=PLxyz_123'), ['video:abcDEF12345', 'list:PLxyz_123']);
@@ -39,6 +39,25 @@ for (const a of [...v.allow, ...g.allow]) check('regex under the browser limit',
 eq('4 seconds in, 6 out', [0, 2000, 4000, 7000, 9999].map(g => { const a = breath(g, 3e5); return [a.inn, Math.round(a.air * 10) / 10, a.second, a.of]; }), [[true, 0, 1, 4], [true, 0.5, 3, 4], [false, 1, 1, 6], [false, 0.5, 4, 6], [false, 0, 6, 6]]);
 eq('the guide lasts a minute, or whole breaths of a very short break', [breath(59000, 3e5).guide, breath(60000, 3e5).guide, breath(19000, 6e4).guide, breath(20000, 6e4).guide], [true, false, true, false]);
 
+
+// a new day, tasks and the light outside
+{
+  const at = (d, h) => new Date(2026, 11, d, h).getTime(), idle = { phase: 'short', status: 'idle', cycle: 3, sid: at(21, 22), task: 'Math' };
+  const seen = (st, now) => { const r = freshDay(st, now); return [r.phase, r.cycle, r.task]; };
+  eq('after a night the sessions start again', seen(idle, at(22, 8)), ['focus', 0, 'Math']);
+  eq('studying past midnight keeps your place', seen(idle, at(22, 1)), ['short', 3, 'Math']);
+  eq('so does a long pause on the same day', seen({ ...idle, sid: at(22, 8) }, at(22, 20)), ['short', 3, 'Math']);
+  eq('a session on the clock is never touched', seen({ ...idle, status: 'paused' }, at(22, 8)), ['short', 3, 'Math']);
+  const s = { '2026-12-20': { tasks: { Old: 1, Math: 2 } }, '2026-12-21': {}, '2026-12-22': { tasks: { Math: 1, Essay: 1, Now: 1 } } };
+  eq('recent tasks: newest first, each once, without the current one', recentTasks(s, ['Now', 'Essay'], 'Now'), ['Essay', 'Math', 'Old']);
+  eq('never more than 4', recentTasks({ a: { tasks: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 } } }).length, 4);
+  const act = (phase, n, more) => breakAct({ phase, idea: phase === 'short' ? n : 0, treat: phase === 'long' ? n : 0 }, more);
+  eq('short breaks take turns', [0, 1, 2, 3, 4, 5].map(n => act('short', n)), ['stretch', 'walk', 'water', 'eyes', 'snack', 'stretch']);
+  eq('long breaks have their own', [0, 1, 2, 3].map(n => act('long', n)), ['snack', 'tea', 'walk', 'snack']);
+  eq('something else is always another one', [act('short', 4, 1), breakAct({ phase: 'short' })], ['stretch', 'stretch']);
+  for (const L of ['en', 'ar']) for (const a of ['stretch', 'walk', 'water', 'eyes', 'snack', 'tea']) check(`${L}: words for ${a}`, tList('say_' + a, L).length === 3 && !t('do_' + a, L).startsWith('do_'));
+  eq('the light outside', [4, 6, 12, 17, 19, 23].map(h => dayTime(h)), ['night', 'morning', 'day', 'evening', 'night', 'night']);
+}
 
 // words that change with the number
 eq('one day, two days', [t('left_streak', 'en', { n: 1 }), t('left_streak', 'en', { n: 2 })], ['1 day to go', '2 days to go']);

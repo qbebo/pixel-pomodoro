@@ -1,6 +1,6 @@
 // The Settings tab.
 import { MILES, DEFAULT_SETTINGS, LIMITS, CHOICES, TONES, SUGGESTED, ALL_SITES, normDomain, isLocked, coveredBy, todayKey, ntfyBase, FRESH, PARTS, allowFor, liveAllow, loosens } from './core.js';
-import { t } from './i18n.js';
+import { t, localeOf } from './i18n.js';
 import { fold, setHTML } from './motion.js';
 import { allowPicker, addAllow, allowName } from './allow.js';
 
@@ -259,7 +259,7 @@ export function init(ctx) {
   /* general */
   $('lang').onchange = () => save({ lang: $('lang').value });
   $('clearStats').onclick = async () => {
-    if (await ask(t('sResetStats', C.L), t('confirmStats', C.L), t('oClear', C.L))) { await chrome.storage.local.remove(['earned', 'newLook', 'away']); await chrome.storage.local.set({ stats: {}, settings: { ...C.S, look: 'classic' } }); toast(t('oCleared', C.L)); }
+    if (await ask(t('sResetStats', C.L), t('confirmStats', C.L), t('oClear', C.L))) { await chrome.storage.local.remove(['earned', 'newLook', 'away', 'recent']); await chrome.storage.local.set({ stats: {}, settings: { ...C.S, look: 'classic' } }); toast(t('oCleared', C.L)); }
   };
   $('resetAll').onclick = async () => {
     if (!(await ask(t('sResetAll', C.L), t('confirmAll', C.L), t('oReset', C.L)))) return;
@@ -476,7 +476,7 @@ export function paint(ctx) {
   fold($('volRow'), S.sound); fold($('toneRow'), S.sound); // choices of a switch that is off stay out of the way
 
   fillSelect($('tone'), TONES, v => t('tone_' + v, L), S.tone);
-  fillSelect($('remindAt'), CHOICES.remindAt, m => new Date(2020, 0, 1, 0, m).toLocaleTimeString(L === 'ar' ? 'ar-EG-u-nu-latn' : undefined, { hour: 'numeric', minute: '2-digit' }), S.remindAt);
+  fillSelect($('remindAt'), CHOICES.remindAt, m => new Date(2020, 0, 1, 0, m).toLocaleTimeString(localeOf(L), { hour: 'numeric', minute: '2-digit' }), S.remindAt);
   fold($('remindRow'), S.remind);
 
   fold($('phoneSetup'), S.phone); fold($('phoneMore'), S.phone);

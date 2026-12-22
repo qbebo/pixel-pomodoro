@@ -11,7 +11,7 @@ and a glass of tea fills up during breaks. Distracting sites are blocked during 
 - A 15-second wait before you leave a session early (the first minute is free)
 - A block screen with a quote, the time left and your tomato. On breaks it suggests a rest instead
 - Strict mode: a focus session can't be paused, skipped or reset
-- Breaks open a pixel window: the sun breathes with you for a minute, then it suggests a stretch, a walk or a glass of water, and short videos can stay closed on breaks too
+- Breaks open a pixel window: the sun breathes with you for a minute, then your tomato talks to you and shows you what to do: stretch, walk, drink water, rest your eyes, have a snack or make a warm drink. Short videos can stay closed on breaks too
 - +5 minutes, and "Keep going" for 5 minutes after a session ends
 - If you leave the computer during focus, it asks on return whether that time counts
 - A chime in four sounds, and notifications when time is up
@@ -19,12 +19,15 @@ and a glass of tea fills up during breaks. Distracting sites are blocked during 
 - English and Arabic, with right-to-left layout
 - A daily goal: reach it and that day earns a golden tomato
 - Streaks: days in a row you reached your goal, shown with a pixel flame in the popup
+- The window follows the clock: morning, day, sunset or a night with stars. Clouds come over the sun while you are paused
+- When a session ends, the ripe tomato drops into a basket with today's others, and the one that reaches your goal is golden
+- Undo after Skip, Reset and End break, and the minutes of a session you leave early still count as focus time
 - 12 milestones, each with its own badge, some of which unlock new looks for the tomato, and last week in one line at the start of a new week
-- Your garden: a pixel garden with a plant for each of the last days, a calendar and your recent days
+- Your garden: a pixel garden with a plant for each of the last days (click one to see that day), a butterfly on days you reach your goal, a calendar and your recent days
 - One page with three tabs (Timer, Garden, Settings), with settings in six short sections, as the toolbar popup or as a full tab
 - Live countdown on the toolbar icon (minutes and seconds) and an icon that ripens with the timer
 - A small timer in the corner of websites while a session runs (can be turned off or moved)
-- "What are you working on?" label for each session, shown in your garden
+- "What are you working on?" label for each session, shown in your garden, with your last few tasks one click away
 - One-click "Block this site" from the popup
 - Backup and restore of settings and progress
 - Coming back from breaks: a heads-up 1 minute before a break ends; if you are away from the computer when it ends,

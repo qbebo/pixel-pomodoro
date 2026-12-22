@@ -50,9 +50,9 @@ const solid = await timer.evaluate(async () => { const { iconFor } = await impor
 check('the toolbar icon can be seen when a session starts', solid[0] > 100 && solid[1] > 60, solid);
 
 // the garden picture
-check('the garden has a plant for each of the last 14 days', await app.locator('#beds span').count() === 14 && await app.locator('#beds .now').count() === 1);
+check('the garden has a plant for each of the last 14 days', await app.locator('#beds button').count() === 14 && await app.locator('#beds .now').count() === 1);
 const small = await x.app('garden', true);
-eq('the popup shows 7 days, the next 3 milestones and nothing cut off', [await small.locator('#beds span').count(), await small.locator('.mile:visible').count(), await small.evaluate(() => { const c = document.getElementById('cal'); return c.scrollWidth <= c.clientWidth; })], [7, 3, true]);
+eq('the popup shows 7 days, the next 3 milestones and nothing cut off', [await small.locator('#beds button').count(), await small.locator('.mile:visible').count(), await small.evaluate(() => { const c = document.getElementById('cal'); return c.scrollWidth <= c.clientWidth; })], [7, 3, true]);
 await small.click('#allMiles'); eq('one click shows all 12', await small.locator('.mile:visible').count(), 12);
 await small.close();
 check('every badge has its own picture', await app.evaluate(() => new Set([...document.querySelectorAll('.mile canvas')].map(c => c.toDataURL())).size) === 12);

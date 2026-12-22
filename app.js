@@ -72,7 +72,7 @@ async function seen(key) {
 
 async function load() {
   const d = await getAll();
-  ctx.X = { seen: {}, ...(await chrome.storage.local.get(['wake', 'seen', 'away', 'newLook'])) };
+  ctx.X = { seen: {}, ...(await chrome.storage.local.get(['wake', 'seen', 'away', 'newLook', 'recent'])) };
   ctx.wake = ctx.X.wake || null;
   ctx.S = d.settings; ctx.ST = d.state; ctx.STATS = d.stats; ctx.EARNED = d.earned; ctx.L = langOf(ctx.S);
   applyI18n(document, ctx.L);
@@ -111,6 +111,9 @@ document.addEventListener('keydown', e => {
 const onScroll = () => $('views').closest('.app').querySelector('.top').classList.toggle('scrolled', (full ? scrollY : $('views').scrollTop) > 4);
 $('views').addEventListener('scroll', onScroll, { passive: true });
 addEventListener('scroll', onScroll, { passive: true });
+
+// Back to a tab that was left open: the day, the sky and the numbers may have changed.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx.S) refresh(); });
 
 /* ---------- start ---------- */
 

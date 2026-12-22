@@ -53,11 +53,16 @@ export async function getAll() {
   const r = await chrome.storage.local.get(['settings', 'state', 'stats', 'earned']);
   return {
     settings: { ...DEFAULT_SETTINGS, ...(r.settings || {}) },
-    state: { ...DEFAULT_STATE, ...(r.state || {}) },
+    state: freshDay({ ...DEFAULT_STATE, ...(r.state || {}) }),
     stats: r.stats || {},
     earned: r.earned || {}
   };
 }
+
+// After a night the sessions start again from the first one, so the long break doesn't come too early.
+// Not at midnight: someone studying past it keeps their place. `sid` is when the last phase began.
+export const freshDay = (st, now = Date.now()) => st.status === 'idle' && st.sid && now - st.sid > 4 * 3600000 && todayKey(new Date(st.sid)) !== todayKey(new Date(now))
+  ? { ...st, phase: 'focus', cycle: 0, extra: '', doneAt: 0, snoozed: false } : st;
 
 export const phaseDuration = (p, s) => (p === 'focus' ? s.focus : p === 'short' ? s.short : s.long) * 60000;
 
@@ -227,9 +232,15 @@ export function streaks(stats, now = new Date()) {
   return { cur, best: Math.max(best, cur), todayMet: met(todayKey(now)) };
 }
 
+// The last few things you worked on. `recent` holds their order, because the browser saves the tasks of a day
+// in the order of the alphabet. The history fills up the rest.
+export function recentTasks(stats, recent = [], now = '', max = 4) {
+  const all = Object.keys(stats).sort().reverse().flatMap(k => Object.keys(stats[k].tasks || {}));
+  return [...new Set([...recent, ...all])].filter(x => x !== now).slice(0, max);
+}
+
 export const goldenCount = stats => Object.values(stats).filter(e => e.golden).length;
 
-// What to do on a break: stretch, walk or drink water, a different one each time.
 // Breathing on a break: 4 seconds in, 6 out, for a minute (less on very short breaks). Then the picture keeps
 // a smaller, quieter breath of its own, so the rest of the break isn't spent looking at the screen.
 export const BREATH_IN = 4, BREATH_OUT = 6;
@@ -240,7 +251,14 @@ export function breath(gone, duration) {
   return { guide, inn, air: guide ? air : air * 0.3, out: inn ? 0 : t / len, second: Math.floor(t / 1000) + 1, of: len / 1000, show: Math.min(1, t / 400, (len - t) / 400) };
 }
 
-export const breakIdea = (st, list) => list[(st.idea || 0) % list.length];
+// The time of day outside the window. The tests set their own hour.
+export function dayTime(h = globalThis.__ppHour ?? new Date().getHours()) {
+  return h < 5 || h >= 19 ? 'night' : h < 8 ? 'morning' : h < 17 ? 'day' : 'evening';
+}
+
+// What the tomato suggests on a break, a different thing each time. Long breaks have room for more, and their own turn.
+export const ACTS = { short: ['stretch', 'walk', 'water', 'eyes', 'snack'], long: ['snack', 'tea', 'walk'] };
+export const breakAct = (st, more = 0) => { const l = ACTS[st.phase] || ACTS.short; return l[(((st.phase === 'long' ? st.treat : st.idea) || 0) + more) % l.length]; };
 
 /* ---------- a little more time ---------- */
 

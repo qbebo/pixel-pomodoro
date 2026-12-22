@@ -23,6 +23,7 @@ Pixel Pomodoro is a focus timer with a pixel tomato that ripens as you work. Foc
 FOCUS WITH A TOMATO
 • Pick your focus, short break and long break times.
 • A pixel tomato ripens on its vine, pixel by pixel, as the minutes pass.
+• The window follows your clock, from morning light to a night with stars.
 • Live countdown on the toolbar icon, plus an optional small timer in the corner of every website.
 • Name what you're working on, and see it in your history.
 • Keyboard shortcuts: open the timer, or start and pause from any tab.
@@ -38,7 +39,7 @@ BLOCK DISTRACTIONS WHILE YOU FOCUS
 • Strict mode: once focus starts, it can't be paused or skipped.
 
 TAKE REAL BREAKS
-• Every break suggests a stretch, a walk or a glass of water.
+• Your tomato talks to you on breaks and shows you what to do: stretch, walk, drink water, rest your eyes, have a snack or make a warm drink.
 • Short videos can stay closed on breaks too.
 • Need a little more? Add 5 minutes, or keep going after a session ends.
 • Left the computer during focus? It asks whether to count that time.
@@ -52,7 +53,7 @@ COME BACK FROM BREAKS
 • Write your own come-back messages.
 
 GROW YOUR GARDEN
-• Every finished focus session grows a tomato.
+• Every finished focus session drops a ripe tomato into today's basket and grows your pixel garden. Click a plant to see that day.
 • Reach your daily goal to earn a golden tomato and keep your streak.
 • Reach milestones to unlock new looks for your tomato.
 • See last week in one line, and turn on one quiet reminder a day if you like.
@@ -145,6 +146,7 @@ In the Store listing tab, add the language **Arabic**. The title and summary com
 ركّز مع طماطمة
 • اختر مدة التركيز والاستراحة القصيرة والطويلة.
 • تنضج طماطمة البيكسل على غصنها بيكسلًا بعد بيكسل مع مرور الدقائق.
+• النافذة تتبع ساعتك، من ضوء الصباح إلى ليل مليء بالنجوم.
 • عدّ تنازلي مباشر على أيقونة الإضافة، ومؤقت صغير اختياري في ركن كل موقع.
 • اكتب ما تعمل عليه وشاهده في سجلك.
 • اختصارات لوحة المفاتيح لفتح المؤقت أو بدئه وإيقافه من أي تبويب.
@@ -160,7 +162,7 @@ In the Store listing tab, add the language **Arabic**. The title and summary com
 • الوضع الصارم: بعد بدء التركيز لا يمكن إيقافه أو تخطيه.
 
 خذ استراحة حقيقية
-• كل استراحة تقترح عليك التمدد أو المشي أو شرب الماء.
+• طماطمتك تكلّمك في الاستراحة وتريك ماذا تفعل: تمدّد، أو تمشَّ، أو اشرب الماء، أو أرح عينيك، أو كُل لقمة خفيفة، أو أعدّ مشروبًا دافئًا.
 • يمكن أن تبقى الفيديوهات القصيرة مقفلة في الاستراحة أيضًا.
 • تحتاج وقتًا أكثر؟ أضف 5 دقائق، أو أكمل بعد نهاية الجلسة.
 • تركت الجهاز وقت التركيز؟ تسألك الإضافة عند عودتك إن كان هذا الوقت يُحسب.
@@ -174,7 +176,7 @@ In the Store listing tab, add the language **Arabic**. The title and summary com
 • اكتب رسائل العودة الخاصة بك.
 
 ازرع حديقتك
-• كل جلسة تركيز تكملها تزرع طماطمة.
+• كل جلسة تركيز تكملها تُسقط طماطمة ناضجة في سلة اليوم وتكبر بها حديقتك. اضغط على نبتة لترى يومها.
 • حقق هدفك اليومي لتربح طماطمة ذهبية وتحافظ على سلسلتك.
 • حقق إنجازات تفتح أشكالًا جديدة لطماطمتك.
 • شاهد أسبوعك الماضي في سطر واحد، وفعّل تذكيرًا هادئًا مرة في اليوم إن أردت.
