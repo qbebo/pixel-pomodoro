@@ -9,15 +9,20 @@ body{width:380px;height:600px;overflow:hidden}
 .tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 8px;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--muted);transition:color .2s,background .2s;white-space:nowrap}
 .tabs button .i{width:15px;height:15px}
 .tabs button:hover{color:var(--text)}
-.tabs button[aria-selected=true]{color:var(--text);background:rgba(255,238,224,.1);box-shadow:inset 0 0 0 1px var(--line2)}
+.tabs button[aria-selected=true]{color:var(--text)}
 .tabs button[aria-selected=true] .i{color:var(--acc)}
 .views{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,238,224,.15) transparent}
-.view{display:flex;flex-direction:column;gap:12px;padding:12px 14px 16px;animation:viewIn .3s var(--ease)}
-@keyframes viewIn{from{opacity:0;transform:translateY(6px)}}
+.view{display:flex;flex-direction:column;gap:12px;padding:12px 14px 16px;animation:viewIn .24s var(--out)}
+@keyframes viewIn{from{opacity:0;transform:translateY(4px)}}
+@keyframes fadeIn{from{opacity:0}}
+.panel,.notice,#vTimer .note,.pick,.msg,.lock,.applyNote{animation:fadeIn .24s ease-out}
 
+/* The scrollbar's room is always kept, so the header doesn't shift between tabs. */
+html:has(body.full){scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:rgba(255,238,224,.18) transparent}
 body.full{width:auto;height:auto;min-height:100vh;overflow:auto}
 body.full .app{height:auto;min-height:100vh}
-body.full .top{position:sticky;top:0;z-index:5;padding:14px 24px;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 78%,transparent)}
+body.full .top{position:sticky;top:0;z-index:5;padding:14px 24px;transition:background-color .25s,border-color .25s}
+body.full .top.scrolled{backdrop-filter:blur(14px);background-color:color-mix(in srgb,var(--bg) 82%,transparent)}
 body.full .top .in{max-width:900px;margin:0 auto;gap:14px}
 body.full .top .name{display:block;flex:1}
 body.full .tabs{flex:none}
@@ -43,7 +48,7 @@ body:not(.full) #vTimer .primary{height:48px}
 body:not(.full) #vTimer .ctl{width:44px;height:44px}
 .stage{min-height:144px}
 .clock{display:flex;flex-direction:column;align-items:center;gap:8px}
-.label{font-size:13px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px}
+.label{min-height:24px;font-size:13px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px}
 .label .dots{margin-inline-start:4px}
 .task{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--dim);cursor:text;transition:border-color .2s,background .2s}
 .task:focus-within{border-color:color-mix(in srgb,var(--acc) 50%,transparent);background:var(--card2)}
@@ -108,12 +113,12 @@ body.full .tile b{font-size:38px}
 .cal{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
 .cal .days{display:grid;grid-template-rows:repeat(7,16px);gap:4px;font-size:11px;color:var(--dim);padding-top:20px;flex:none}
 .cal .days span{line-height:16px}
-.weeks{display:grid;grid-auto-flow:column;grid-template-rows:16px repeat(7,16px);gap:4px}
-.weeks .mo{font-size:11px;color:var(--dim);white-space:nowrap;line-height:15px}
+.weeks{display:grid;grid-auto-flow:column;grid-auto-columns:16px;grid-template-rows:16px repeat(7,16px);gap:4px}
+.weeks .mo{width:0;font-size:11px;color:var(--dim);white-space:nowrap;line-height:15px}
 .c{width:16px;height:16px;border-radius:4px;background:rgba(255,238,224,.06)}
 body.full .cal .days{grid-template-rows:repeat(7,18px);gap:5px;padding-top:23px;font-size:11px}
 body.full .cal .days span{line-height:18px}
-body.full .weeks{grid-template-rows:18px repeat(7,18px);gap:5px}
+body.full .weeks{grid-auto-columns:18px;grid-template-rows:18px repeat(7,18px);gap:5px}
 body.full .c{width:18px;height:18px}
 .c.l1{background:color-mix(in srgb,var(--tomato) 30%,#1A1311)}
 .c.l2{background:color-mix(in srgb,var(--tomato) 55%,#1A1311)}
@@ -226,7 +231,7 @@ kbd.none{color:var(--dim);font-weight:500;border-style:dashed}
 /* ===== popup-size tweaks for settings ===== */
 body:not(.full) #volRow .range{width:100%}
 body:not(.full) #volRow .range input{flex:1;width:auto}
-body:not(.full) .field.sel{width:150px}
+body:not(.full) .field.sel{width:176px;padding-inline-start:12px;text-overflow:ellipsis}
 body:not(.full) .time.gold{grid-column:1/-1}
 body:not(.full) .time.gold .step{max-width:200px;margin:0 auto;width:100%}
 
@@ -239,13 +244,11 @@ body:not(.full) .time.gold .step{max-width:200px;margin:0 auto;width:100%}
 .toast .btn{height:30px}
 dialog{margin:auto;border:1px solid var(--line2);border-radius:20px;background:#1C1512;color:var(--text);padding:22px;width:min(420px,calc(100% - 28px));box-shadow:0 30px 80px -20px rgba(0,0,0,.8)}
 dialog::backdrop{background:rgba(5,3,2,.6);backdrop-filter:blur(3px)}
-dialog[open]{animation:dlg .25s var(--out)}
-@keyframes dlg{from{transform:scale(.94);opacity:0}}
 dialog h3{font-family:var(--display);font-size:18px;margin-bottom:6px}
 dialog p{color:var(--muted)}
 dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
-.btn.red{background:var(--tomato);color:#fff;border-color:transparent}
-.btn.red:hover{background:#ff6f60}
+.btn.red{background:#D3352A;color:#fff;border-color:transparent}
+.btn.red:hover{background:#DA3A2C}
 
 
 /* ===== come back ===== */
@@ -254,18 +257,18 @@ dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
 body.full .wake{gap:16px;padding-top:24px}
 .ring{position:relative;display:grid;place-items:center;width:150px;height:140px}
 body.full .ring{width:250px;height:230px}
-.ring canvas{animation:ringing 1.3s var(--ease) infinite;transform-origin:50% 30%;filter:drop-shadow(0 16px 22px rgba(0,0,0,.5))}
-.ring::before{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--tomato) 38%,transparent),transparent);animation:pulse 1.3s ease-in-out infinite}
-@keyframes ringing{0%,55%,100%{transform:rotate(0)}8%{transform:rotate(-11deg)}16%{transform:rotate(10deg)}24%{transform:rotate(-8deg)}32%{transform:rotate(7deg)}40%{transform:rotate(-4deg)}48%{transform:rotate(2deg)}}
-@keyframes pulse{50%{transform:scale(1.18);opacity:.55}}
+.ring canvas{animation:ringing 2.6s var(--ease) infinite;transform-origin:50% 30%;filter:drop-shadow(0 16px 22px rgba(0,0,0,.5))}
+.ring::before{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--tomato) 38%,transparent),transparent);animation:pulse 2.6s ease-in-out infinite}
+@keyframes ringing{0%,32%,100%{transform:rotate(0)}4%{transform:rotate(-9deg)}9%{transform:rotate(8deg)}14%{transform:rotate(-6deg)}19%{transform:rotate(5deg)}24%{transform:rotate(-3deg)}28%{transform:rotate(1deg)}}
+@keyframes pulse{50%{transform:scale(1.1);opacity:.65}}
 .zz{position:absolute;top:2px;inset-inline-end:0;font:800 16px var(--display);color:var(--muted)}
 .zz i{position:absolute;font-style:normal;opacity:0;animation:zz 2.4s linear infinite}
 .zz i:nth-child(2){animation-delay:.8s;font-size:13px}.zz i:nth-child(3){animation-delay:1.6s;font-size:11px}
 @keyframes zz{0%{opacity:0;transform:translate(0,10px)}20%{opacity:1}100%{opacity:0;transform:translate(18px,-34px)}}
 [dir=rtl] .zz i{animation-name:zzr}
 @keyframes zzr{0%{opacity:0;transform:translate(0,10px)}20%{opacity:1}100%{opacity:0;transform:translate(-18px,-34px)}}
-.bang{position:absolute;top:8px;inset-inline-start:4px;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--gold);color:#3a2200;font:900 17px var(--display);animation:bang 1.3s var(--spring) infinite}
-@keyframes bang{0%,100%{transform:scale(1) rotate(-8deg)}50%{transform:scale(1.2) rotate(6deg)}}
+.bang{position:absolute;top:8px;inset-inline-start:4px;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--gold);color:#3a2200;font:900 17px var(--display);animation:bang 2.6s ease-in-out infinite}
+@keyframes bang{0%,100%{transform:scale(1) rotate(-8deg)}50%{transform:scale(1.08) rotate(4deg)}}
 .wake h1{font-family:var(--display);font-size:26px;letter-spacing:-.02em;line-height:1.1}
 body.full .wake h1{font-size:44px}
 .wake .line{color:var(--text);font-size:15px;font-weight:600;max-width:420px;min-height:44px;transition:opacity .4s}
@@ -275,11 +278,10 @@ body.full .wake .line{font-size:19px}
 .wgoal{width:100%;max-width:420px;display:flex;flex-direction:column;gap:7px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--muted)}
 .wgoal b{color:var(--gold);font-weight:650}
 .wfocus{color:var(--gold);font-size:13px;font-weight:600}
-#imBack{width:100%;max-width:320px;animation:nudge 2.6s ease-in-out infinite}
-@keyframes nudge{0%,80%,100%{transform:none}85%{transform:translateY(-4px)}90%{transform:none}95%{transform:translateY(-2px)}}
+#imBack{width:100%;max-width:320px}
 #snooze{font-size:13px;color:var(--muted)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
-.wake.jump .ring canvas{animation:jump .7s var(--spring)}
+.wake.jump .ring canvas{animation:jump .7s var(--out)}
 @keyframes jump{40%{transform:translateY(-30px) scale(1.1)}}
 
 body:not(.full) .wake{gap:8px;padding:0}
@@ -326,7 +328,7 @@ details.server .hint{color:var(--dim);margin-top:4px}
 .seg{display:flex;gap:2px;padding:3px;border-radius:13px;background:rgba(0,0,0,.25);border:1px solid var(--line);width:100%}
 .seg button{flex:1;height:34px;padding:0 8px;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;transition:color .2s,background .2s}
 .seg button:hover:not(:disabled){color:var(--text)}
-.seg button[aria-checked=true]{color:var(--text);background:rgba(255,238,224,.12);box-shadow:inset 0 0 0 1px var(--line2)}
+.seg button[aria-checked=true]{color:var(--text)}
 .seg button:disabled{cursor:not-allowed;opacity:.5}
 
 /* +5 minutes, next to the state of the timer */
@@ -358,7 +360,7 @@ body.full .looks{grid-template-columns:repeat(5,minmax(0,1fr))}
 .snav button{display:flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 6px;border-radius:11px;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;transition:color .2s,background .2s}
 .snav button .i{width:15px;height:15px}
 .snav button:hover{color:var(--text)}
-.snav button[aria-selected=true]{color:var(--text);background:rgba(255,238,224,.1);box-shadow:inset 0 0 0 1px var(--line2)}
+.snav button[aria-selected=true]{color:var(--text)}
 .snav button[aria-selected=true] .i{color:var(--acc)}
 .panels{min-width:0}
 .panel,.blockOnly{display:flex;flex-direction:column;gap:12px}
@@ -412,6 +414,24 @@ body.full .panel .seg{width:330px;flex:none}
   body.full #vTimer .foot{grid-area:foot}
   body.full #vTimer .quote{grid-area:quote;align-self:center;margin:0 auto}
 }
+/* The come-back screen fits on one screen the same way: words and buttons left, tomato right. */
+@media (min-width:900px) and (max-height:1040px){
+  body.full #vBack{max-width:948px;min-height:calc(100vh - var(--top,66px));padding:12px 24px;justify-content:center}
+  body.full .wake{display:grid;grid-template-columns:440px minmax(0,1fr);column-gap:40px;row-gap:14px;justify-items:center;align-content:center;padding:0}
+  body.full .wake>*{grid-column:1}
+  body.full .wake .ring{grid-column:2;grid-row:1/span 8;align-self:center;width:350px;height:330px}
+  body.full .wake .bang{top:34px;inset-inline-start:34px}
+  body.full .wake .zz{top:44px;inset-inline-end:52px}
+  [dir=rtl] body.full .wake{grid-template-columns:minmax(0,1fr) 440px}
+  [dir=rtl] body.full .wake>*{grid-column:2}
+  [dir=rtl] body.full .wake .ring{grid-column:1}
+}
+@media (min-width:900px) and (max-height:600px){
+  body.full .wake{row-gap:8px}
+  body.full .wake h1{font-size:34px}
+  body.full .wake .line{font-size:16px}
+  body.full .wake .ring{width:300px;height:280px}
+}
 @media (min-width:900px) and (max-height:640px){
   body.full .top{padding-block:8px}
   body.full #vTimer:not([hidden]){row-gap:9px}
@@ -432,4 +452,8 @@ body.full .panel .seg{width:330px;flex:none}
   body.full .snav button{justify-content:center;font-size:12.5px;padding:0 6px;gap:6px}
   body.full .site,body.full #leaveRow{flex-direction:column;align-items:stretch;gap:8px}
   body.full .panel .seg{width:100%}
+}
+/* The line under the buttons uses the room that is already there, so the buttons stay put when it comes and goes. */
+@media (min-width:900px) and (min-height:641px) and (max-height:1040px){
+  body.full #vTimer .note{grid-area:controls;align-self:end;justify-self:center;width:100%;height:20px;transform:translateY(34px)}
 }

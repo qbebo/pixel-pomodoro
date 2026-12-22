@@ -1,13 +1,14 @@
 // The Garden tab: every tomato you have grown, a 6-month calendar and your recent days.
 import { todayKey, sumAll, streaks, goldenCount, milestones, openLooks, lookOf, LOOKS, weekStart, weekSum } from './core.js';
 import { t, fmtSpent, fmtPomos } from './i18n.js';
+import { squares, setHTML } from './motion.js';
 import { LOOK_ART, TOMATO, GOLDEN, FLAME, drawSprite, prep } from './sprites.js';
 
 const WEEKS = 26;
 let C, showAll = false;
 
 const dateOf = k => new Date(k + 'T00:00:00');
-const fmtDate = (d, o) => d.toLocaleDateString(C.L === 'ar' ? 'ar-EG' : undefined, o);
+const fmtDate = (d, o) => d.toLocaleDateString(C.L === 'ar' ? 'ar-EG-u-nu-latn' : undefined, o);
 
 export function init(ctx) {
   C = ctx;
@@ -62,7 +63,7 @@ export function paint(ctx) {
   $('todaySub').textContent = te.golden ? fmtPomos(te.n, L) + ' · ' + fmtSpent(te.ms, L) : t('gLeft', L, { n: left });
   $('goalNote').textContent = t('gGoalNote', L, { n: S.goal });
   $('gGbar').className = 'gbar big' + (te.golden ? ' gold' : '');
-  $('gGbar').innerHTML = Array.from({ length: S.goal }, (_, i) => `<i class="${i < te.n ? 'on' : ''}"></i>`).join('');
+  squares($('gGbar'), S.goal, i => i < te.n ? 'on' : '');
   const basket = $('basket'), slots = Math.max(S.goal, te.n);
   // Tomatoes shrink to fit one row when they can, and never grow past their normal size.
   const room = (basket.clientWidth || (ctx.full ? 800 : 316)) - 4 * (slots - 1);
@@ -97,10 +98,12 @@ function paintMiles() {
     if (m.k === 'streak') drawSprite(prep(cv, 28, 36), FLAME, 0, 0, 4, !m.done); else drawSprite(prep(cv, 36, 36), art[m.k], 0, 0, 1.5, !m.done);
   });
   const open = openLooks(STATS, EARNED), cur = lookOf(S, STATS, EARNED);
-  $('looks').innerHTML = Object.keys(LOOKS).map(l => {
+  const focused = document.activeElement.dataset.look;
+  setHTML($('looks'), Object.keys(LOOKS).map(l => {
     const ok = open.includes(l);
     return `<button class="look" role="radio" data-look="${l}" aria-checked="${l === cur}" aria-disabled="${!ok}"><canvas aria-hidden="true"></canvas><b>${esc(t('look_' + l, L))}</b><small>${esc(l === cur ? t('lookOn', L) : ok ? t('lookPick', L) : t('mile_' + LOOKS[l], L))}</small></button>`;
-  }).join('');
+  }).join(''));
+  if (focused) $('looks').querySelector(`[data-look="${focused}"]`).focus(); // picking a look with the keyboard keeps your place
   $('looks').querySelectorAll('canvas').forEach((cv, i) => { const l = Object.keys(LOOKS)[i]; drawSprite(prep(cv, 48, 48), LOOK_ART[l], 0, 0, 2, !open.includes(l)); });
 }
 

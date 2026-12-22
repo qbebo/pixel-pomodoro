@@ -117,7 +117,7 @@ export function drawArt(cv, art, progress, durationMs, { cell = 8, ghost = true,
   // The next pixel glows softly so you can see the timer is alive.
   if (filled < N && progress > 0) {
     const p = art.px[filled];
-    g.globalAlpha = 0.25 + 0.3 * (0.5 + 0.5 * Math.sin(now / 260));
+    g.globalAlpha = 0.25 + 0.25 * (0.5 + 0.5 * Math.sin(now / 640));
     g.fillStyle = p.c;
     g.fillRect(p.x * cell, p.y * cell, cell, cell);
     g.globalAlpha = 1;
@@ -184,10 +184,13 @@ export const FLAME = { w: 7, h: 9, px: FLAME_ROWS.flatMap((row, y) => [...row].m
 
 // Draws a finished sprite at (ox, oy) on a 2D context. `dim` draws it as a faint outline.
 export function drawSprite(g, art, ox, oy, cell, dim = false) {
+  // Edges land on whole screen pixels, so no thin lines show between the squares.
+  const k = globalThis.devicePixelRatio || 1, snap = v => Math.round(v * k) / k;
   for (const p of art.px) {
     g.globalAlpha = dim ? (p.edge ? 0.14 : 0.05) : (p.a ?? 1);
     g.fillStyle = dim ? '#FFF0E4' : p.c;
-    g.fillRect(ox + p.x * cell, oy + p.y * cell, cell, cell);
+    const x = snap(ox + p.x * cell), y = snap(oy + p.y * cell);
+    g.fillRect(x, y, snap(ox + (p.x + 1) * cell) - x, snap(oy + (p.y + 1) * cell) - y);
   }
   g.globalAlpha = 1;
 }

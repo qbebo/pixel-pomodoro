@@ -1,6 +1,7 @@
 // The Settings tab.
 import { MILES, DEFAULT_SETTINGS, LIMITS, CHOICES, TONES, SUGGESTED, ALL_SITES, normDomain, isLocked, coveredBy, todayKey, ntfyBase, FRESH, PARTS, allowFor, liveAllow, loosens } from './core.js';
 import { t } from './i18n.js';
+import { fold, setHTML } from './motion.js';
 import { allowPicker, addAllow, allowName } from './allow.js';
 
 const X = '<svg class="i" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>';
@@ -425,9 +426,9 @@ function paintQCount() {
 function paintKeys() {
   const { $, L, esc } = C;
   const name = { _execute_action: 'kOpen', 'toggle-timer': 'kToggle' };
-  $('keys').innerHTML = commands.filter(c => name[c.name]).map(c =>
+  setHTML($('keys'), commands.filter(c => name[c.name]).map(c =>
     `<div class="key"><span>${esc(t(name[c.name], L))}</span>${c.shortcut ? `<kbd>${esc(c.shortcut)}</kbd>` : `<kbd class="none">${esc(t('kNotSet', L))}</kbd>`}</div>`).join('')
-    + `<div class="key"><span>${esc(t('kSpace', L))}</span><kbd>${esc(t('kSpaceKey', L))}</kbd></div>`;
+    + `<div class="key"><span>${esc(t('kSpace', L))}</span><kbd>${esc(t('kSpaceKey', L))}</kbd></div>`);
 }
 
 export function paint(ctx) {
@@ -456,53 +457,53 @@ export function paint(ctx) {
     });
   });
   const allowed = liveAllow(S);
-  $('allow').innerHTML = allowed.length
+  setHTML($('allow'), allowed.length
     ? allowed.map(a => `<div class="qi"><p dir="auto">${esc(allowName(a, L))}<small>${esc(t(a.until ? 'untilToday' : 'untilAlways', L))}</small></p><button class="ic" data-rma="${esc(a.k + a.v)}" aria-label="${esc(t('remove', L))}" title="${esc(t('remove', L))}">${X}</button></div>`).join('')
-    : `<span class="empty">${esc(t('oNoAllow', L))}</span>`;
+    : `<span class="empty">${esc(t('oNoAllow', L))}</span>`);
   $('allowIn').disabled = $('allowForm').querySelector('button').disabled = locked;
 
   const others = S.sites.filter(d => !BIG.includes(d));
   $('siteCount').textContent = others.length || '';
-  $('sites').innerHTML = others.length
+  setHTML($('sites'), others.length
     ? others.map(d => `<span class="chip${d === lastAdded ? ' new' : ''}">${fav(d)}<span>${esc(d)}</span>${locked ? '' : `<button class="x" data-rm="${esc(d)}" aria-label="${esc(t('remove', L) + ' ' + d)}" title="${esc(t('remove', L))}">${X}</button>`}</span>`).join('')
-    : `<span class="empty">${esc(t('none', L))}</span>`;
+    : `<span class="empty">${esc(t('none', L))}</span>`);
   lastAdded = null;
   const left = SUGGESTED.filter(d => !covered(d) && !BIG.includes(d)), shown = allSuggested ? left : left.slice(0, 6);
-  $('suggest').innerHTML = left.length
+  setHTML($('suggest'), left.length
     ? shown.map(d => `<button class="chip add" data-add="${esc(d)}">${PLUS}${esc(d)}</button>`).join('') + (left.length > shown.length ? `<button class="chip add" id="suggestAll">${esc(t('sSuggestAll', L, { n: left.length - shown.length }))}</button>` : '')
-    : `<span class="empty">${esc(t('oAllAdded', L))}</span>`;
+    : `<span class="empty">${esc(t('oAllAdded', L))}</span>`);
   findIcons();
 
   $('vol').value = S.volume; $('vol').style.setProperty('--v', S.volume * 100 + '%');
-  $('volRow').hidden = $('toneRow').hidden = !S.sound; // choices of a switch that is off stay out of the way
+  fold($('volRow'), S.sound); fold($('toneRow'), S.sound); // choices of a switch that is off stay out of the way
 
   fillSelect($('tone'), TONES, v => t('tone_' + v, L), S.tone);
-  fillSelect($('remindAt'), CHOICES.remindAt, m => new Date(2020, 0, 1, 0, m).toLocaleTimeString(L === 'ar' ? 'ar-EG' : undefined, { hour: 'numeric', minute: '2-digit' }), S.remindAt);
-  $('remindRow').hidden = !S.remind;
+  fillSelect($('remindAt'), CHOICES.remindAt, m => new Date(2020, 0, 1, 0, m).toLocaleTimeString(L === 'ar' ? 'ar-EG-u-nu-latn' : undefined, { hour: 'numeric', minute: '2-digit' }), S.remindAt);
+  fold($('remindRow'), S.remind);
 
-  $('phoneSetup').hidden = $('phoneMore').hidden = !S.phone;
+  fold($('phoneSetup'), S.phone); fold($('phoneMore'), S.phone);
   $('topic').textContent = S.ntfyTopic;
   fillSelect($('wakeFor'), CHOICES.wakeFor, n => t('nMin', L, { n }), S.wakeFor);
   fillSelect($('phoneEvery'), CHOICES.phoneEvery, n => n === 0 ? t('pNever', L) : n === 1 ? t('pEvery1', L) : t('pEvery', L, { n }), S.phoneEvery);
   fillSelect($('phoneMax'), CHOICES.phoneMax, n => n === 1 ? t('pTimes1', L) : t('pTimes', L, { n }), S.phoneMax);
-  $('wakeForRow').hidden = !S.wake;
+  fold($('wakeForRow'), S.wake);
   $('phoneMax').disabled = !S.phoneEvery;
   if (document.activeElement !== $('serverIn')) $('serverIn').value = ntfyBase(S) === 'https://ntfy.sh' ? '' : ntfyBase(S);
-  $('myLines').innerHTML = S.myLines.length
+  setHTML($('myLines'), S.myLines.length
     ? S.myLines.map((l, i) => `<div class="qi"><p dir="auto">${esc(l)}</p><button class="ic" data-rml="${i}" aria-label="${esc(t('remove', L))}" title="${esc(t('remove', L))}">${X}</button></div>`).join('')
-    : `<span class="empty">${esc(t('oNoLines', L))}</span>`;
-  $('onlyMineRow').hidden = !S.myLines.length;
+    : `<span class="empty">${esc(t('oNoLines', L))}</span>`);
+  fold($('onlyMineRow'), !!S.myLines.length);
 
   const overlayOn = S.overlay && sitesOK;
   $('overlaySw').checked = overlayOn;
   $('overlayAsk').hidden = sitesOK;
   $('overlayPos').value = S.overlayPos;
-  $('posRow').hidden = !overlayOn;
+  fold($('posRow'), overlayOn);
 
   $('qlang').value = S.quoteLang; $('lang').value = S.lang;
-  $('myq').innerHTML = S.myQuotes.length
+  setHTML($('myq'), S.myQuotes.length
     ? S.myQuotes.map((q, i) => `<div class="qi"><p dir="auto">${esc(q.q)}${q.a ? `<small>— ${esc(q.a)}</small>` : ''}</p><button class="ic" data-rmq="${i}" aria-label="${esc(t('remove', L))}" title="${esc(t('remove', L))}">${X}</button></div>`).join('')
-    : `<span class="empty">${esc(t('oNoQuotes', L))}</span>`;
+    : `<span class="empty">${esc(t('oNoQuotes', L))}</span>`);
   paintQCount();
   paintKeys();
 }

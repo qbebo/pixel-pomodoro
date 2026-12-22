@@ -4,6 +4,7 @@ import { getAll } from './src/core.js';
 import { t, langOf, applyI18n } from './src/i18n.js';
 import { TOMATO, drawSprite, prep } from './src/sprites.js';
 import { askWait } from './src/wait.js';
+import { slider, ready } from './src/motion.js';
 import * as timer from './src/v-timer.js';
 import * as garden from './src/v-garden.js';
 import * as settings from './src/v-settings.js';
@@ -116,6 +117,9 @@ addEventListener('scroll', onScroll, { passive: true });
 drawSprite(prep($('logo'), 24, 24), TOMATO, 0, 0, 1);
 chrome.storage.onChanged.addListener((c, area) => { if (area === 'local') refresh(); });
 await load();
+for (const b of document.querySelectorAll('#tabs,#snav')) slider(b);
 for (const v of Object.values(VIEWS)) v.init(ctx);
 // While a wake-up call is on, the popup opens on the come-back screen.
 go(location.hash.slice(1) || (ctx.wake ? 'back' : 'timer'));
+document.querySelectorAll('.seg').forEach(slider);
+ready();

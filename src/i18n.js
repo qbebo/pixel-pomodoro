@@ -15,7 +15,7 @@ const STR = {
     gotIt: 'Got it', rcT: 'Last week: {p}, {h}.', rcGold: 'Golden days: {n}.', rcBest: 'Best day: {d} ({n}).', rcUp: '{n} more than the week before!',
     ntLook: 'New look unlocked: {l}', ntTry: 'Try it', nBadge: 'New badge: {b}!',
     gWeek: 'This week: {a} · Last week: {b}', gMiles: 'Milestones', gMilesN: '{n} of {m}', gEarned: 'Earned', gLooks: 'Your tomato',
-    left_n: '{n} to go', left_streak: '{n} days to go', left_gold: '{n} to go',
+    left_n: '{n} to go', left_streak: { one: '1 day to go', other: '{n} days to go' }, left_gold: '{n} to go',
     mile_t1: 'First tomato', mile_t10: '10 tomatoes', mile_t50: '50 tomatoes', mile_t100: '100 tomatoes', mile_t250: '250 tomatoes', mile_t500: '500 tomatoes',
     mile_s3: '3-day streak', mile_s7: '7-day streak', mile_s14: '14-day streak', mile_s30: '30-day streak', mile_g1: 'First golden day', mile_g10: '10 golden days',
     look_classic: 'Classic red', look_yellow: 'Sunny yellow', look_zebra: 'Green zebra', look_purple: 'Purple heirloom', look_gold: 'Shiny golden', lookOn: 'In use', lookPick: 'Use it',
@@ -33,7 +33,7 @@ const STR = {
     readyFocus: 'Ready to focus', readyBreak: 'Ready for a break', focusing: 'Focusing', onBreak: 'On a break', paused: 'Paused',
     session: 'Session {n} of {m}',
     today: 'Today', pomos: '{n} tomatoes', pomo1: '1 tomato',
-    blockingOn: 'Blocking {n} sites', blockingIdle: 'Sites lock when focus starts', breakOpen: 'Break: your sites are open', blockingOff: 'Site blocking is off',
+    blockingOn: { one: 'Blocking 1 site', other: 'Blocking {n} sites' }, blockingIdle: 'Sites lock when focus starts', breakOpen: 'Break: your sites are open', blockingOff: 'Site blocking is off',
     strictNote: 'Strict mode is on. Finish this session first.',
     openFull: 'Open full screen', settings: 'Settings', close: 'Close',
     hm: '{h}h {m}m', mOnly: '{m}m',
@@ -69,7 +69,7 @@ const STR = {
     gTitle: 'Your garden', gSub: 'Every tomato you have grown by focusing', gTotal: 'Tomatoes', gGolden: 'Golden tomatoes', gGoldenU: 'Days you reached your goal',
     gStreak: 'Current streak', gBest: 'Best streak', gKeep: "Reach today's goal to keep it going", gStart: 'Reach your daily goal to start one', gMetToday: 'Goal reached today', gRecord: 'Your record', days: '{n} days', day1: '1 day',
     gToday: 'Today', gGoalNote: 'Daily goal: {n}', gTodayDone: 'Goal reached. Golden tomato earned!', gLeft: '{n} more for a golden tomato', gGoldTip: 'Reach your goal to turn this one golden',
-    gCalendar: 'Last 6 months', gShowMore: 'Show {n} more days', gCalSub: 'Darker means more tomatoes', gLess: 'Less', gMore: 'More', gGoalMet: 'Goal met', gNone: 'No tomatoes',
+    gCalendar: 'Last 6 months', gShowMore: { one: 'Show 1 more day', other: 'Show {n} more days' }, gCalSub: 'Brighter means more tomatoes', gLess: 'Less', gMore: 'More', gGoalMet: 'Goal met', gNone: 'No tomatoes',
     gHarvest: 'Harvest', gHarvestSub: 'Your recent days', gEmptyT: 'Your garden is empty', gEmptyB: 'Finish your first focus session to grow your first tomato.',
     sGoal: 'Daily goal', unitPomos: 'tomatoes', sOpenGarden: 'Open your garden',
     oTimer: 'Timer', oNextSession: 'A session is running. New times apply from the next session.', cancel: 'Cancel', undo: 'Undo',
@@ -107,7 +107,7 @@ const STR = {
     sCalm: 'استراحة بلا تصفّح', sCalmHint: 'تبقى Shorts و Reels و TikTok مقفلة في الاستراحة أيضًا إن كنت تحظرها.',
     breakCalm: 'استراحة: المواقع مفتوحة، والفيديوهات القصيرة مقفلة', breakTag: '{site} مقفل في الاستراحة أيضًا', leftBreak: 'متبقية في استراحتك', goBack: 'رجوع',
     ideas: ['مدّد رقبتك وكتفيك 🙆', 'امشِ قليلًا في الغرفة 🚶', 'اشرب كوب ماء 💧'],
-    awT: 'كنت بعيدًا {m} دقيقة', awB: 'هل كنت ما زلت تذاكر؟', awYes: 'نعم، احسبها', awNo: 'لا، احذفها', awCard: 'كنت بعيدًا {m} دقيقة. هل كنت تذاكر؟',
+    awT: { by: 'm', few: 'كنت بعيدًا {m} دقائق', other: 'كنت بعيدًا {m} دقيقة' }, awB: 'هل كنت ما زلت تذاكر؟', awYes: 'نعم، احسبها', awNo: 'لا، احذفها', awCard: { by: 'm', few: 'كنت بعيدًا {m} دقائق. هل كنت تذاكر؟', other: 'كنت بعيدًا {m} دقيقة. هل كنت تذاكر؟' },
     sAwayNote: 'اسألني إن تركت الجهاز وقت التركيز', sAwayNoteHint: 'عندما تعود بعد 5 دقائق أو أكثر. لا يسألك أثناء تشغيل فيديو أو صوت.',
     sTone: 'اختر النغمة', sToneHint: 'نداء الإيقاظ يحتفظ بصوت المنبّه.', tone_classic: 'كلاسيكية', tone_bell: 'جرس', tone_soft: 'هادئة', tone_wood: 'خشبية',
     sRemind: 'تذكير يومي', sRemindOn: 'ذكّرني أن أبدأ', sRemindHint: 'إشعار واحد صامت، فقط في الأيام التي لم تزرع فيها طماطمة بعد.', sRemindAt: 'الساعة',
@@ -115,7 +115,7 @@ const STR = {
     gotIt: 'حسنًا', rcT: 'الأسبوع الماضي: {p}، {h}.', rcGold: 'أيام ذهبية: {n}.', rcBest: 'أفضل يوم: {d} ({n}).', rcUp: 'بزيادة {n} عن الأسبوع الذي قبله!',
     ntLook: 'شكل جديد: {l}', ntTry: 'جرّبه', nBadge: 'شارة جديدة: {b}!',
     gWeek: 'هذا الأسبوع: {a} · الأسبوع الماضي: {b}', gMiles: 'الإنجازات', gMilesN: '{n} من {m}', gEarned: 'حصلت عليها', gLooks: 'شكل طماطمتك',
-    left_n: 'باقي {n}', left_streak: 'باقي {n} أيام', left_gold: 'باقي {n}',
+    left_n: 'باقي {n}', left_streak: { one: 'باقي يوم واحد', two: 'باقي يومان', few: 'باقي {n} أيام', other: 'باقي {n} يومًا' }, left_gold: 'باقي {n}',
     mile_t1: 'أول طماطمة', mile_t10: '10 طماطم', mile_t50: '50 طماطمة', mile_t100: '100 طماطمة', mile_t250: '250 طماطمة', mile_t500: '500 طماطمة',
     mile_s3: '3 أيام متتالية', mile_s7: '7 أيام متتالية', mile_s14: '14 يومًا متتاليًا', mile_s30: '30 يومًا متتاليًا', mile_g1: 'أول يوم ذهبي', mile_g10: '10 أيام ذهبية',
     look_classic: 'أحمر كلاسيكي', look_yellow: 'أصفر مشمس', look_zebra: 'أخضر مخطط', look_purple: 'بنفسجي', look_gold: 'ذهبي لامع', lookOn: 'مستخدم', lookPick: 'استخدمه',
@@ -132,8 +132,8 @@ const STR = {
     start: 'ابدأ', pause: 'إيقاف مؤقت', resume: 'استئناف', reset: 'إعادة', skip: 'تخطٍّ',
     readyFocus: 'جاهز للتركيز', readyBreak: 'جاهز للاستراحة', focusing: 'وقت التركيز', onBreak: 'وقت الاستراحة', paused: 'متوقف مؤقتًا',
     session: 'الجلسة {n} من {m}',
-    today: 'اليوم', pomos: '{n} طماطم', pomo1: 'طماطمة واحدة',
-    blockingOn: 'يحظر {n} مواقع', blockingIdle: 'تُقفل المواقع عند بدء التركيز', breakOpen: 'استراحة: مواقعك مفتوحة', blockingOff: 'حظر المواقع متوقف',
+    today: 'اليوم', pomos: { two: 'طماطمتان', few: '{n} طماطم', zero: '{n} طماطم', other: '{n} طماطمة' }, pomo1: 'طماطمة واحدة',
+    blockingOn: { one: 'يحظر موقعًا واحدًا', two: 'يحظر موقعين', few: 'يحظر {n} مواقع', other: 'يحظر {n} موقعًا' }, blockingIdle: 'تُقفل المواقع عند بدء التركيز', breakOpen: 'استراحة: مواقعك مفتوحة', blockingOff: 'حظر المواقع متوقف',
     strictNote: 'الوضع الصارم مفعّل. أنهِ هذه الجلسة أولًا.',
     openFull: 'افتح بملء الشاشة', settings: 'الإعدادات', close: 'إغلاق',
     hm: '{h} س {m} د', mOnly: '{m} د',
@@ -144,7 +144,7 @@ const STR = {
     backToWork: 'عُد إلى عملك', newQuote: 'اقتباس آخر',
     breakTitle: 'وقت الاستراحة. الموقع مفتوح.', stoppedTitle: 'المؤقت متوقف. الموقع مفتوح.', openSite: 'افتح {site}',
 
-    nFocusT: 'انتهت جلسة التركيز 🍅', nFocusB: 'أحسنت. حان وقت استراحة {m} دقائق.', nFocusAuto: 'أحسنت. بدأت استراحتك ({m} دقائق).',
+    nFocusT: 'انتهت جلسة التركيز 🍅', nFocusB: { by: 'm', one: 'أحسنت. حان وقت استراحة دقيقة.', two: 'أحسنت. حان وقت استراحة دقيقتين.', few: 'أحسنت. حان وقت استراحة {m} دقائق.', other: 'أحسنت. حان وقت استراحة {m} دقيقة.' }, nFocusAuto: { by: 'm', one: 'أحسنت. بدأت استراحتك (دقيقة).', two: 'أحسنت. بدأت استراحتك (دقيقتان).', few: 'أحسنت. بدأت استراحتك ({m} دقائق).', other: 'أحسنت. بدأت استراحتك ({m} دقيقة).' },
     nBreakT: 'انتهت الاستراحة', nBreakB: 'جاهز لجلسة التركيز التالية؟', nBreakAuto: 'بدأت جلسة التركيز التالية.',
 
     welcome: 'أهلًا بك! اختر الأوقات والمواقع التي تريد حظرها، ثم اضغط «ابدأ» في المؤقت.',
@@ -164,12 +164,12 @@ const STR = {
     sResetStats: 'مسح التقدّم', sResetAll: 'إعادة كل الإعدادات', confirmStats: 'مسح كل تقدّمك؟ لا يمكن التراجع عن ذلك.', confirmAll: 'تعود كل الإعدادات إلى وضعها الافتراضي. تبقى اقتباساتك ورسائلك ولغتك وموضوع هاتفك وخادمه كما هي.',
     saved: 'تم الحفظ', none: 'لا يوجد شيء بعد', remove: 'حذف',
     sPrivacy: 'كل شيء يبقى على هذا الجهاز. بلا حساب ولا تتبّع. إن فعّلت تنبيهات الهاتف يُرسل نص التنبيه فقط عبر ntfy.',
-    openGarden: 'افتح حديقتك', goalOf: '{n} من {m} طماطم', goalDone: 'تحقق هدف اليوم ★', streakTip: 'السلسلة: {d} أيام متتالية حققت فيها هدفك',
-    nGoalT: 'تحقق هدف اليوم! ★', nGoalB: 'ربحت طماطمة ذهبية. استمتع باستراحتك.', nGoalStreak: 'ربحت طماطمة ذهبية. هذا {d} أيام متتالية!',
+    openGarden: 'افتح حديقتك', goalOf: { by: 'm', few: '{n} من {m} طماطم', other: '{n} من {m} طماطمة' }, goalDone: 'تحقق هدف اليوم ★', streakTip: { by: 'd', one: 'السلسلة: يوم واحد حققت فيه هدفك', two: 'السلسلة: يومان متتاليان حققت فيهما هدفك', few: 'السلسلة: {d} أيام متتالية حققت فيها هدفك', other: 'السلسلة: {d} يومًا متتاليًا حققت فيها هدفك' },
+    nGoalT: 'تحقق هدف اليوم! ★', nGoalB: 'ربحت طماطمة ذهبية. استمتع باستراحتك.', nGoalStreak: { by: 'd', two: 'ربحت طماطمة ذهبية. يومان متتاليان!', few: 'ربحت طماطمة ذهبية. {d} أيام متتالية!', other: 'ربحت طماطمة ذهبية. {d} يومًا متتاليًا!' },
     gTitle: 'حديقتك', gSub: 'كل طماطمة زرعتها بتركيزك', gTotal: 'الطماطم', gGolden: 'الطماطم الذهبية', gGoldenU: 'أيام حققت فيها هدفك',
     gStreak: 'السلسلة الحالية', gBest: 'أطول سلسلة', gKeep: 'حقق هدف اليوم لتستمر', gStart: 'حقق هدفك اليومي لتبدأ سلسلة', gMetToday: 'حققت هدف اليوم', gRecord: 'رقمك القياسي', days: '{n} أيام', day1: 'يوم واحد',
     gToday: 'اليوم', gGoalNote: 'هدف اليوم: {n}', gTodayDone: 'تحقق الهدف. ربحت طماطمة ذهبية!', gLeft: 'باقي {n} للطماطمة الذهبية', gGoldTip: 'حقق هدفك لتصبح هذه ذهبية',
-    gCalendar: 'آخر 6 أشهر', gShowMore: 'اعرض {n} أيام أخرى', gCalSub: 'اللون الأغمق يعني طماطم أكثر', gLess: 'أقل', gMore: 'أكثر', gGoalMet: 'تحقق الهدف', gNone: 'لا طماطم',
+    gCalendar: 'آخر 6 أشهر', gShowMore: { one: 'اعرض يومًا آخر', two: 'اعرض يومين آخرين', few: 'اعرض {n} أيام أخرى', other: 'اعرض {n} يومًا آخر' }, gCalSub: 'اللون الأفتح يعني طماطم أكثر', gLess: 'أقل', gMore: 'أكثر', gGoalMet: 'تحقق الهدف', gNone: 'لا طماطم',
     gHarvest: 'الحصاد', gHarvestSub: 'أيامك الأخيرة', gEmptyT: 'حديقتك فارغة', gEmptyB: 'أنهِ أول جلسة تركيز لتزرع أول طماطمة.',
     sGoal: 'هدف اليوم', unitPomos: 'طماطم', sOpenGarden: 'افتح حديقتك',
     oTimer: 'المؤقت', oNextSession: 'هناك جلسة تعمل الآن. تُطبَّق الأوقات الجديدة من الجلسة التالية.', cancel: 'إلغاء', undo: 'تراجع',
@@ -187,7 +187,7 @@ const STR = {
     goTimer: 'انتقل إلى المؤقت', statsMore: 'اعرض الكل في حديقتك', gTasks: 'عملت على',
     wT: 'انتهت الاستراحة. عُد الآن! 🍅', wTitle: 'انتهت الاستراحة!', wAway: 'أنت بعيد منذ', wBack: 'عدت. ابدأ التركيز', wBackOnly: 'عدت',
     wFocusOn: 'بدأ التركيز بالفعل. كل دقيقة مهمة.', wSnooze: '5 دقائق أخرى (مرة واحدة فقط)', wGoalLeft: 'باقي {n} اليوم للطماطمة الذهبية', wGoalDone: 'حققت هدف اليوم ★ وواحدة أخرى تجعله أحلى.',
-    wStreakRisk: 'سلسلتك ({d} أيام) تنتهي الليلة إن لم تحقق هدفك.', wStill: 'ما زلت في السرير؟ طماطمتك تنتظرك 🍅', wStill2: 'النداء الأخير! قم واضغط «ابدأ» ⏰',
+    wStreakRisk: { by: 'd', one: 'سلسلتك (يوم واحد) تنتهي الليلة إن لم تحقق هدفك.', two: 'سلسلتك (يومان) تنتهي الليلة إن لم تحقق هدفك.', few: 'سلسلتك ({d} أيام) تنتهي الليلة إن لم تحقق هدفك.', other: 'سلسلتك ({d} يومًا) تنتهي الليلة إن لم تحقق هدفك.' }, wStill: 'ما زلت في السرير؟ طماطمتك تنتظرك 🍅', wStill2: 'النداء الأخير! قم واضغط «ابدأ» ⏰',
     wL: ['السرير سيبقى في مكانه الليلة، أما هدفك فلن ينتظر.', 'عُدّ 5، 4، 3، 2، 1 وقم قبل أن تفكر.', 'اغسل وجهك بالماء البارد وعُد. 💧', 'طماطمة واحدة أخرى فقط. واحدة. 🍅', 'أنت في المستقبل يراقبك، فاجعله فخورًا بك. 💪', 'لم تصل إلى هنا لتتوقف عند استراحة.', 'التعب طبيعي، أما الاستلقاء فهو الفخ. اجلس. 🪑', 'دقيقتان من البدء خير من ساعة من الانتظار. 🚀'],
     nWarnT: 'باقي دقيقة على نهاية الاستراحة ⏳', nWarnB: 'قم الآن لتكون جاهزًا عند انتهائها.',
     sBack: 'إن كنت بعيدًا عند نهاية الاستراحة', sWake: 'نادِني لأعود', sWakeHint: 'إن لم يُلمس الجهاز لمدة دقيقة، تُفتح شاشة العودة وتتكرر النغمة بصوت أعلى كل مرة حتى تعود.',
@@ -195,8 +195,8 @@ const STR = {
     p1: 'ثبّت تطبيق ntfy على هاتفك:', p2: 'في التطبيق اضغط + واشترك في هذا الموضوع:', p3: 'أرسل تجربة للتأكد من أنه يرن.',
     pCopy: 'نسخ', pCopied: 'تم النسخ', pTest: 'أرسل تجربة', pSent: 'أُرسلت. تفقد هاتفك.', pFail: 'تعذر الوصول إلى خادم ntfy. تحقق من الإنترنت.', pTestMsg: 'يعمل! سيرن هاتفك عند انتهاء الاستراحة. 🍅', pNew: 'موضوع جديد',
     welT: 'أهلًا بك في بيكسل بومودورو', wel1: 'اختر مدة التركيز والاستراحة.', wel2: 'اختر المواقع التي تُحظر وقت التركيز، وتُفتح من جديد في الاستراحة.', wel3: 'تغفو في الاستراحة؟ فعّل النداء من قسم «الاستراحة».', welGo: 'ابدأ أول طماطمة',
-    sWakeFor: 'استمر في النداء لمدة', nMin: '{n} دقيقة',
-    pAgain: 'إن لم تعد، نبّه الهاتف مرة أخرى', pAgainHint: 'يتوقف بمجرد أن تلمس الجهاز.', pNever: 'لا تنبّه مرة أخرى', pEvery: 'كل {n} دقائق', pEvery1: 'كل دقيقة', pTimes: 'حتى {n} مرات', pTimes1: 'مرة واحدة أخرى',
+    sWakeFor: 'استمر في النداء لمدة', nMin: { few: '{n} دقائق', other: '{n} دقيقة' },
+    pAgain: 'إن لم تعد، نبّه الهاتف مرة أخرى', pAgainHint: 'يتوقف بمجرد أن تلمس الجهاز.', pNever: 'لا تنبّه مرة أخرى', pEvery: { two: 'كل دقيقتين', few: 'كل {n} دقائق', other: 'كل {n} دقيقة' }, pEvery1: 'كل دقيقة', pTimes: { two: 'حتى مرتين', few: 'حتى {n} مرات', other: 'حتى {n} مرة' }, pTimes1: 'مرة واحدة أخرى',
     pServer: 'استخدم خادم ntfy خاصًا بك', pServerHint: 'فقط إن كان لديك خادم. في التطبيق اشترك في الموضوع على الخادم نفسه.', pServerBad: 'اكتب العنوان كاملًا، مثل https://ntfy.example.com', pServerOk: 'تم حفظ الخادم', save: 'حفظ', pDefault: 'استخدم ntfy.sh',
     sMyLines: 'رسائل العودة الخاصة بك', sMyLinesHint: 'تظهر في شاشة العودة وفي الإشعار وعلى هاتفك، مع الرسائل الجاهزة.', sLinePh: 'اكتب جملة تُخرجك من السرير',
     sOnlyMine: 'استخدم رسائلي فقط', oNoLines: 'لا توجد رسائل بعد. اكتب جملة تنفع معك.', oLineRemoved: 'حُذفت الرسالة', oLineDup: 'أضفت هذه الرسالة من قبل.'
@@ -209,8 +209,12 @@ export function langOf(s) {
   return nav.toLowerCase().startsWith('ar') ? 'ar' : 'en';
 }
 
+const RULES = { en: new Intl.PluralRules('en'), ar: new Intl.PluralRules('ar') };
+
 export function t(key, L = 'en', vars = {}) {
   let v = (STR[L] && STR[L][key]) ?? STR.en[key] ?? key;
+  // Words that change with a number: "1 day", "3 days". Arabic has up to five forms.
+  if (typeof v === 'object' && v.other) v = v[RULES[L].select(Number(vars[v.by || 'n']))] || v.other;
   for (const [k, x] of Object.entries(vars)) v = v.replaceAll('{' + k + '}', x);
   return v;
 }

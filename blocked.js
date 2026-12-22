@@ -3,6 +3,7 @@ import { t, langOf, applyI18n } from './src/i18n.js';
 import { LOOK_ART, CUP, drawArt, drawDigits } from './src/sprites.js';
 import { allowPicker, addAllow } from './src/allow.js';
 import { askWait } from './src/wait.js';
+import { ready, still } from './src/motion.js';
 import { pickQuote, isArabic } from './src/quotes.js';
 
 const $ = id => document.getElementById(id);
@@ -54,14 +55,16 @@ function paint() {
   lastDigits = '';
 }
 
-function frame() {
-  if (S) {
+let drawn = 0;
+function frame(at) {
+  if (S && at - drawn > 30) {
+    drawn = at;
     const now = Date.now();
-    drawArt($('art'), ST.phase === 'focus' ? LOOK_ART[look] : CUP, progress(ST, S, now), ST.duration || phaseDuration(ST.phase, S), { cell: 4 });
+    drawArt($('art'), ST.phase === 'focus' ? LOOK_ART[look] : CUP, progress(ST, S, now), ST.duration || phaseDuration(ST.phase, S), { cell: 4, now: still.matches ? 0 : performance.now() });
     const txt = fmtClock(timeLeft(ST, S, now));
     if (txt !== lastDigits) {
       $('time').setAttribute('aria-label', txt);
-      drawDigits($('time'), txt, '#F8F1E9', 4);
+      drawDigits($('time'), txt, '#F1E8DF', 4);
       lastDigits = txt;
       document.title = stillBlocked() ? txt + ' · ' + t('appName', L) : site;
     }
@@ -95,4 +98,4 @@ $('back').onclick = async () => {
 };
 
 chrome.storage.onChanged.addListener(refresh);
-refresh().then(() => requestAnimationFrame(frame));
+refresh().then(() => { requestAnimationFrame(frame); ready(); });

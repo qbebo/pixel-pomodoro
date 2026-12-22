@@ -2,10 +2,10 @@
 import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy, PARTS, canAddTime, canFlow, breakIdea, lookOf, weekStart, weekSum } from './core.js';
 import { t, tList, fmtSpent, fmtPomos } from './i18n.js';
 import { LOOK_ART, CUP, FLAME, drawArt, drawDigits, drawSprite, prep } from './sprites.js';
+import { still, squares } from './motion.js';
 import { pickQuote, isArabic } from './quotes.js';
 
 let C, notice = null, flowTimer, flowClosed = 0, lastDigits = '', lastPhase = null, wasRunning = false, quote = null, here = '', lastArt = '';
-const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function init(ctx) {
   C = ctx;
@@ -86,7 +86,7 @@ function pickNotice() {
   const a = weekSum(STATS, prev), b = weekSum(STATS, prev2);
   if (a.n && !X.seen[wk] && now - (X.seen['shown' + wk] || now) < 2 * 864e5) {
     if (!X.seen['shown' + wk]) C.seen('shown' + wk);
-    const day = a.best.day.toLocaleDateString(L === 'ar' ? 'ar-EG' : undefined, { weekday: 'long' });
+    const day = a.best.day.toLocaleDateString(L === 'ar' ? 'ar-EG-u-nu-latn' : undefined, { weekday: 'long' });
     return {
       id: wk, close: () => C.seen(wk), acts: [[t('gotIt', L), () => C.seen(wk)]],
       text: [t('rcT', L, { p: fmtPomos(a.n, L), h: fmtSpent(a.ms, L) }), a.gold ? t('rcGold', L, { n: a.gold }) : '', t('rcBest', L, { d: day, n: a.best.n }), b.n && a.n > b.n ? t('rcUp', L, { n: a.n - b.n }) : ''].filter(Boolean).join(' ')
@@ -145,8 +145,7 @@ export function paint(ctx) {
 
   // One square per session until the long break.
   const done = ST.cycle % S.interval;
-  $('dots').innerHTML = Array.from({ length: S.interval }, (_, i) =>
-    `<i class="${i < done || (ST.phase === 'long' && i < S.interval) ? 'on' : i === done && isFocus && !idle ? 'now' : ''}"></i>`).join('');
+  squares($('dots'), S.interval, i => i < done || ST.phase === 'long' ? 'on' : i === done && isFocus && !idle ? 'now' : '');
   $('dots').title = t('session', L, { n: Math.min(done + 1, S.interval), m: S.interval });
 
   const task = $('task');
@@ -157,7 +156,7 @@ export function paint(ctx) {
   $('todayN').textContent = golden ? t('goalDone', L) : t('goalOf', L, { n: today.n, m: S.goal });
   $('todayT').textContent = t('today', L) + ' · ' + fmtSpent(today.ms, L);
   $('gbar').className = 'gbar' + (golden ? ' gold' : '');
-  $('gbar').innerHTML = Array.from({ length: S.goal }, (_, i) => `<i class="${i < today.n ? 'on' : ''}"></i>`).join('');
+  squares($('gbar'), S.goal, i => i < today.n ? 'on' : '');
   const sk = streaks(STATS);
   $('streak').className = 'streak' + (sk.cur ? '' : ' zero');
   $('streakN').textContent = sk.cur;
@@ -187,8 +186,10 @@ export function paint(ctx) {
   draw(); // right away, so the layout never waits for the next animation frame
 }
 
-function frame() {
-  draw();
+// 30 pictures a second are plenty for slow pixels, and half the work for the battery.
+let drawn = 0;
+function frame(now) {
+  if (now - drawn > 30) { drawn = now; draw(); }
   requestAnimationFrame(frame);
 }
 

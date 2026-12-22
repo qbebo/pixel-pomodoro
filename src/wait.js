@@ -21,13 +21,13 @@ export function askWait(get) {
   document.body.append(d);
   return new Promise(res => {
     let timer;
-    const done = v => { clearInterval(timer); d.close(); d.remove(); open = null; res(v); };
+    const done = v => { clearInterval(timer); d.close(); setTimeout(() => d.remove(), 160); open = null; res(v); };
     const tick = () => {
       const { S, ST } = get(), left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
       // The session ended while you were deciding: there is nothing left to break.
       if (!needsWait(S, ST)) { done(false); return; }
       const txt = fmtClock(timeLeft(ST, S));
-      if (q('canvas').getAttribute('aria-label') !== txt) { q('canvas').setAttribute('aria-label', txt); drawDigits(q('canvas'), txt, '#F8F1E9', 5); }
+      if (q('canvas').getAttribute('aria-label') !== txt) { q('canvas').setAttribute('aria-label', txt); drawDigits(q('canvas'), txt, '#F1E8DF', 5); }
       leave.disabled = left > 0;
       leave.textContent = left ? t('waitIn', L, { n: left }) : t('waitLeave', L);
     };

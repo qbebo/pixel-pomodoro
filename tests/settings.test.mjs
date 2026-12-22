@@ -89,4 +89,31 @@ await t.setViewportSize({ width: 1366, height: 641 });
 for (const lang of ['en', 'ar']) { await x.setS({ lang }); await wait(200); check('timer on the left, tomato on the right: ' + lang, await t.evaluate(() => document.getElementById('main').getBoundingClientRect().right < document.getElementById('art').getBoundingClientRect().left)); }
 eq('the timer page needs no scrolling', over, []);
 eq('no page errors', x.errors, []);
+// calm motion
+{
+  const m = await x.app('settings'); await m.click('#t_alerts'); await wait(400);
+  const h = () => m.evaluate(() => document.getElementById('volRow').offsetHeight), was = await h();
+  const seen = m.evaluate(async () => { const o = new Set(), end = performance.now() + 600; while (performance.now() < end) { o.add(document.getElementById('volRow').offsetHeight); await new Promise(requestAnimationFrame); } return [...o]; });
+  await m.click('[data-s=sound]');
+  const steps = await seen;
+  check('a row folds away instead of vanishing', steps.some(v => v > 0 && v < was) && await m.isHidden('#volRow'), { was, steps });
+  await m.click('[data-s=sound]'); await wait(40); await m.click('[data-s=sound]'); await m.click('[data-s=sound]'); await wait(500);
+  eq('quick clicks still end in the right place', await h(), was);
+  const under = () => m.evaluate(() => { const s = getComputedStyle(document.getElementById('tabs'), '::before'), b = document.querySelector('#tabs [aria-selected=true]'); return Math.abs(new DOMMatrix(s.transform).e - b.offsetLeft) < 1 && Math.abs(parseFloat(s.width) - b.offsetWidth) < 1; });
+  check('the highlight is under the open tab', await under());
+  await m.click('#tabs [data-v=timer]'); await wait(500);
+  check('and follows to the next one', await under());
+  await m.close();
+  for (const lang of ['en', 'ar']) {
+    await x.setS({ lang }); await x.set({ wake: { since: Date.now() - 240000, n: 0, pushes: 1, quiet: true, last: Date.now() } });
+    const b = await x.app('back'), over = [];
+    for (const [w, h] of [[1366, 768], [1366, 641], [1280, 580], [1093, 512], [1920, 950]]) { await b.setViewportSize({ width: w, height: h }); await wait(150); const o = await b.evaluate(() => document.documentElement.scrollHeight - innerHeight); if (o > 0) over.push([w, h, o]); }
+    eq(`${lang}: the come-back screen fits without scrolling`, over, []);
+    const pos = await b.evaluate(() => [document.getElementById('imBack').getBoundingClientRect().right, document.getElementById('wakeArt').getBoundingClientRect().left]);
+    check(`${lang}: its button is left, the tomato right`, pos[0] < pos[1], pos);
+    await b.close();
+  }
+  await x.bg(() => chrome.storage.local.remove('wake')); await x.setS({ lang: 'en' });
+}
+eq('still no page errors', x.errors, []);
 await x.close(); done();
