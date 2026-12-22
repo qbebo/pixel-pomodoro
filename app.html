@@ -50,11 +50,11 @@
       </label>
 
       <div class="controls">
-        <button class="ctl" id="reset" data-i18n-title="reset"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+        <button class="ctl" id="reset" data-i18n-title="reset"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span data-i18n="reset"></span></button>
         <button class="primary" id="main"></button>
-        <button class="ctl" id="skip" data-i18n-title="skip"><svg class="i" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8V4Z"/><path d="M19 5v14"/></svg><span id="skipT" hidden></span></button>
+        <button class="ctl" id="skip" data-i18n-title="skip"><svg class="i" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8V4Z"/><path d="M19 5v14"/></svg><span id="skipT"></span></button>
       </div>
-      <p class="note" id="strict" data-i18n="strictNote" hidden></p>
+      <div class="locked" id="strict" hidden><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b id="strictT"></b><small data-i18n="strictNote"></small></span></div>
 
       <div class="foot" id="foot">
         <button class="goalrow" id="toGarden" data-i18n-title="openGarden">
@@ -69,7 +69,8 @@
 
     <!-- ============ GARDEN ============ -->
     <section class="view" id="vGarden" role="tabpanel" data-v="garden" hidden>
-      <div class="hero"><div><h1 data-i18n="gTitle"></h1><p data-i18n="gSub"></p></div></div>
+      <div class="hero"><div><h1 data-i18n="gTitle"></h1><p data-i18n="gSub"></p></div><small id="bedDays"></small></div>
+      <figure class="bed"><canvas id="bed" role="img"></canvas><figcaption class="beds" id="beds"></figcaption></figure>
       <div class="tiles">
         <div class="tile"><span class="k"><canvas id="icT" aria-hidden="true"></canvas><span data-i18n="gTotal"></span></span><b id="tTotal"></b><span class="u" id="tTotalU"></span></div>
         <div class="tile gold"><span class="k"><canvas id="icG" aria-hidden="true"></canvas><span data-i18n="gGolden"></span></span><b id="tGold"></b><span class="u" data-i18n="gGoldenU"></span></div>
@@ -78,18 +79,19 @@
       </div>
       <section class="card">
         <div class="head"><h2 data-i18n="gToday"></h2><small id="goalNote"></small></div>
-        <div class="info"><span class="big" id="todayBig"></span><div class="gbar big" id="gGbar"></div><span class="sub" id="todaySub"></span></div>
+        <div class="info"><span class="big" id="todayBig"></span><span class="sub" id="todaySub"></span></div>
         <div class="basket" id="basket"></div>
         <p class="weekline" id="weekLine"></p>
       </section>
       <section class="card">
         <div class="head"><h2 data-i18n="gMiles"></h2><small id="milesN"></small></div>
         <div class="miles" id="miles"></div>
+        <button class="btn sm allMiles" id="allMiles" data-i18n="gAllMiles"></button>
         <div class="sublbl" data-i18n="gLooks"></div>
         <div class="looks" id="looks" role="radiogroup" data-i18n-label="gLooks"></div>
       </section>
       <section class="card">
-        <div class="head"><h2 data-i18n="gCalendar"></h2><small data-i18n="gCalSub"></small></div>
+        <div class="head"><h2 id="calT"></h2><small data-i18n="gCalSub"></small></div>
         <div class="cal" id="cal"><div class="days" id="dayNames"></div><div class="weeks" id="weeks"></div></div>
         <div class="legend"><span data-i18n="gLess"></span><i class="c"></i><i class="c l1"></i><i class="c l2"></i><i class="c l3"></i><span data-i18n="gMore"></span><span class="gap"></span><i class="c g"></i><span data-i18n="gGoalMet"></span></div>
       </section>
@@ -103,8 +105,6 @@
     <section class="view" id="vBack" role="tabpanel" data-v="back" hidden>
       <div class="wake">
         <div class="ring">
-          <span class="zz" aria-hidden="true"><i>Z</i><i>z</i><i>z</i></span>
-          <span class="bang">!</span>
           <canvas id="wakeArt" aria-hidden="true"></canvas>
         </div>
         <h1 data-i18n="wTitle"></h1>
@@ -120,12 +120,6 @@
 
     <!-- ============ SETTINGS ============ -->
     <section class="view" id="vSettings" role="tabpanel" data-v="settings" hidden>
-      <div class="welcome" id="welcome" hidden>
-        <div class="wtxt"><b data-i18n="welT"></b><ol><li data-i18n="wel1"></li><li data-i18n="wel2"></li><li data-i18n="wel3"></li></ol></div>
-        <button class="btn sm solid" id="welcomeGo" data-i18n="welGo"></button>
-        <button class="ic" id="welcomeX" data-i18n-title="close"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-      </div>
-
       <div class="setgrid">
       <nav class="snav" id="snav" role="tablist" data-i18n-label="settings">
         <button role="tab" id="t_timer" aria-controls="p_timer" data-sec="timer"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span data-i18n="sTimer"></span></button>
@@ -171,22 +165,22 @@
           <p class="hint" data-i18n="sBigHint"></p>
           <div id="parts"></div>
         </section>
-        <section class="card">
-          <header><h2 data-i18n="sSites"></h2><small id="siteCount"></small></header>
+        <details class="card fold" open>
+          <summary><h2 data-i18n="sSites"></h2><small id="siteCount"></small><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
           <div class="chips" id="sites"></div>
           <form class="addrow" id="addForm" novalidate><input class="field" id="addIn" data-i18n-ph="sAddPh" autocomplete="off" spellcheck="false" maxlength="253" aria-describedby="addMsg"><button class="btn solid" data-i18n="sAdd"></button></form>
           <p class="msg" id="addMsg" role="status" hidden></p>
           <h3 data-i18n="sSuggest"></h3>
           <div class="chips" id="suggest"></div>
-        </section>
-        <section class="card">
-          <header><h2 data-i18n="sAllow"></h2></header>
+        </details>
+        <details class="card fold" open>
+          <summary><h2 data-i18n="sAllow"></h2><small id="allowCount"></small><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
           <p class="hint" data-i18n="sAllowHint"></p>
         <div class="quotes" id="allow"></div>
         <form class="addrow" id="allowForm" novalidate><input class="field" id="allowIn" data-i18n-ph="sAllowPh" autocomplete="off" spellcheck="false" maxlength="2000" aria-describedby="allowMsg"><button class="btn solid" data-i18n="sAdd"></button></form>
         <div class="pick" id="allowPick" hidden></div>
         <p class="msg" id="allowMsg" role="status" hidden></p>
-        </section>
+        </details>
         </div>
       </div>
       <div class="panel" id="p_breaks" role="tabpanel" aria-labelledby="t_breaks" data-sec="breaks">

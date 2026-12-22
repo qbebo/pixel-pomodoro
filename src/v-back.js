@@ -1,25 +1,27 @@
 // The come-back screen: opens when a break ends while you are away from the computer.
-import { sumDays, streaks, todayKey, fmtClock } from './core.js';
+import { sumDays, streaks, todayKey, fmtClock, lookOf } from './core.js';
 import { t, wakeLines } from './i18n.js';
 import { still, squares } from './motion.js';
-import { TOMATO, drawSprite, drawDigits, prep } from './sprites.js';
+import { LOOK_ART, drawDigits, prep } from './sprites.js';
+import { drawBack, COLS, MIN_ROWS, MAX_ROWS } from './scene.js';
 
-const wide = matchMedia('(min-width:900px) and (max-height:1040px)');
-let C, lineTimer = null, lineIdx = 0, lastAway = '';
+const wide = matchMedia('(min-width:900px)');
+let C, lineTimer = null, lineIdx = 0, lastAway = '', cell = 5, rows = MIN_ROWS, hopAt = 0, drawn = 0;
 
 export function init(ctx) {
   C = ctx;
   const { $, send } = ctx;
   $('imBack').onclick = async () => {
     $('imBack').disabled = true;
-    $('vBack').querySelector('.wake').classList.add('jump');
+    hopAt = performance.now();
     burst();
     send('back');
-    setTimeout(() => { $('imBack').disabled = false; $('vBack').querySelector('.wake').classList.remove('jump'); ctx.go('timer'); }, 800);
+    setTimeout(() => { $('imBack').disabled = false; ctx.go('timer'); }, 800);
   };
   $('snooze').onclick = async () => { await send('snooze'); ctx.go('timer'); };
   if (ctx.full) addEventListener('resize', () => { if (C.S && !$('vBack').hidden) paint(C); });
   setInterval(tick, 500);
+  requestAnimationFrame(frame);
 }
 
 export function paint(ctx) {
@@ -28,8 +30,6 @@ export function paint(ctx) {
   // While "I'm back" plays its little jump, the screen stays.
   if (!ctx.wake && !$('imBack').disabled) { ctx.go('timer'); return; }
   if (ctx.full) document.body.style.setProperty('--top', document.querySelector('.top').offsetHeight + 'px');
-  const cell = !ctx.full ? 4 : wide.matches ? innerHeight < 600 ? 11 : 13 : 9;
-  if ($('wakeArt').dataset.cell !== String(cell)) { drawSprite(prep($('wakeArt'), 24 * cell, 24 * cell), TOMATO, 0, 0, cell); $('wakeArt').dataset.cell = cell; }
 
   const focusRunning = ST.phase === 'focus' && ST.status === 'running';
   $('imBack').textContent = focusRunning ? t('wBackOnly', L) : t('wBack', L);
@@ -46,10 +46,34 @@ export function paint(ctx) {
   $('wRisk').textContent = t('wStreakRisk', L, { d: sk.cur });
 
   const lines = wakeLines(S, L);
-  if (!lineTimer) { lineIdx = Math.floor(Math.random() * lines.length); showLine(); lineTimer = setInterval(showLine, 6000); }
+  if (!lineTimer) { lineIdx = Math.floor(Math.random() * lines.length); $('wakeLine').textContent = lines[lineIdx]; lineTimer = setInterval(showLine, 6000); }
   else $('wakeLine').textContent = lines[lineIdx % lines.length];
   lastAway = '';
-  tick();
+  tick(); // the digits first: they take room
+  fit();
+  picture(0);
+}
+
+// The window takes the room that is left, like on the timer.
+function fit() {
+  const { $, full } = C, wake = $('vBack').querySelector('.wake'), css = getComputedStyle(wake), view = getComputedStyle($('vBack')), gap = parseFloat(css.rowGap) || 0, dpr = devicePixelRatio || 1;
+  const all = full ? innerHeight - document.querySelector('.top').offsetHeight : $('views').clientHeight, beside = full && wide.matches;
+  const pad = [css, view].reduce((a, c) => a + parseFloat(c.paddingTop) + parseFloat(c.paddingBottom), 6);
+  const used = beside ? pad + 30 : pad + [...wake.children].filter(e => !e.classList.contains('ring') && e.offsetHeight).reduce((a, e) => a + e.offsetHeight + gap, 0);
+  const room = all - used;
+  cell = Math.max(3, Math.floor(Math.min($('wakeArt').parentElement.clientWidth / COLS, room / MIN_ROWS) * dpr) / dpr);
+  rows = Math.max(MIN_ROWS, Math.min(beside ? MAX_ROWS : 38, Math.floor(room / cell)));
+}
+
+// The clock on the sill rings, and the tomato jumps when you are back.
+function picture(now) {
+  const { $, S, STATS, EARNED } = C, hop = hopAt ? (performance.now() - hopAt) / 600 : 0;
+  if (hop >= 1) hopAt = 0;
+  drawBack($('wakeArt'), { cell, rows, art: LOOK_ART[lookOf(S, STATS, EARNED)], now, ring: !hopAt, hop });
+}
+function frame(now) {
+  if (now - drawn > 60 && C.S && !C.$('vBack').hidden && !still.matches) { drawn = now; picture(now); }
+  requestAnimationFrame(frame);
 }
 
 function showLine() {

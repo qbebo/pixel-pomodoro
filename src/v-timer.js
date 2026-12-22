@@ -1,12 +1,12 @@
 // The Timer tab: the pixel tomato, the clock, the controls and today's goal.
 import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy, PARTS, canAddTime, canFlow, breakIdea, breath, lookOf, weekStart, weekSum } from './core.js';
 import { t, tList, fmtSpent, fmtPomos } from './i18n.js';
-import { LOOK_ART, FLAME, drawArt, drawDigits, drawSprite, prep } from './sprites.js';
+import { LOOK_ART, FLAME, drawDigits, drawSprite, prep } from './sprites.js';
 import { still, squares } from './motion.js';
-import { drawBreak, COLS, MIN_ROWS, MAX_ROWS } from './breathe.js';
+import { drawBreak, drawFocus, COLS, MIN_ROWS, MIN_FOCUS_ROWS, MAX_ROWS } from './scene.js';
 import { pickQuote, isArabic } from './quotes.js';
 
-let C, notice = null, flowTimer, flowClosed = 0, lastDigits = '', lastPhase = null, wasRunning = false, quote = null, here = '', lastArt = '';
+let C, notice = null, flowTimer, flowClosed = 0, lastDigits = '', lastPhase = null, quote = null, here = '', lastArt = '';
 
 export function init(ctx) {
   C = ctx;
@@ -48,45 +48,37 @@ export function init(ctx) {
   requestAnimationFrame(frame);
 }
 
-// On the full page the tomato and the digits take the room that is left, so nothing needs scrolling.
-const wide = matchMedia('(min-width:900px) and (max-height:1040px)');
+// The window takes the room that is left, so nothing needs scrolling.
+const hello = new URLSearchParams(location.search).has('welcome');
+const wide = matchMedia('(min-width:900px)');
 let cell = 6, digit = 5, rows = MIN_ROWS;
 function fit() {
-  if (!C.full) { if (C.ST.phase === 'focus') cell = 6; else fitBreak(); return; }
-  const { $ } = C, view = $('vTimer'), top = document.querySelector('.top').offsetHeight;
-  document.body.style.setProperty('--top', top + 'px');
-  const size = (room, max) => Math.max(5, Math.min(max, Math.floor(room / 24)));
-  digit = wide.matches ? innerHeight < 560 ? 8 : innerHeight < 680 ? 10 : 12 : innerHeight > 1040 ? 10 : 8;
-  if (C.ST.phase !== 'focus') fitBreak();
-  else if (wide.matches) {
-    const notice = $('notice').hidden ? 0 : $('notice').offsetHeight + 14;
-    cell = size(innerHeight - top - notice - Math.max($('quote').offsetHeight, $('rest').offsetHeight, $('foot').offsetHeight) - 60, 17);
-  } else {
-    // One column: what everything else needs, measured without the tomato.
-    const gap = parseFloat(getComputedStyle(view).rowGap) || 0, rest = [...view.children].filter(e => !e.hidden && e.id !== 'stage');
-    cell = size(innerHeight - top - 48 - rest.reduce((a, e) => a + e.offsetHeight + gap, 0), 18);
+  const { $, full } = C, view = $('vTimer'), top = document.querySelector('.top').offsetHeight;
+  if (full) {
+    document.body.style.setProperty('--top', top + 'px');
+    digit = wide.matches ? innerHeight < 560 ? 8 : innerHeight < 680 ? 10 : 12 : 8;
   }
-  lastArt = lastDigits = '';
-}
-
-// The break window is as wide as its column and takes the height that is left.
-function fitBreak() {
-  const { $ } = C, view = $('vTimer'), others = [...view.children].filter(e => !e.hidden && e.id !== 'stage' && e.offsetHeight);
   const css = getComputedStyle(view), pad = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom), gap = parseFloat(css.rowGap) || 0;
-  const all = C.full ? innerHeight - document.querySelector('.top').offsetHeight : $('views').clientHeight;
-  const beside = C.full && wide.matches; // the controls are next to the window, not above and below it
-  const used = beside ? ($('notice').hidden ? 0 : $('notice').offsetHeight + gap) + Math.max($('rest').offsetHeight, $('foot').offsetHeight) + gap
-    : others.reduce((a, e) => a + e.offsetHeight + gap, 0);
-  const room = all - pad - used - 2;
+  const high = e => !e.hidden && e.offsetHeight ? e.offsetHeight + gap : 0;
+  // On a wide page the controls are next to the window, not above and below it.
+  const used = full && wide.matches ? high($('notice')) + Math.max(high($('quote')), high($('rest')), high($('foot')))
+    : [...view.children].filter(e => e.id !== 'stage').reduce((a, e) => a + high(e), 0);
+  const room = (full ? innerHeight - top : $('views').clientHeight) - pad - used - 6, least = C.ST.phase === 'focus' ? MIN_FOCUS_ROWS : MIN_ROWS;
   // Whole screen pixels, so what is lost in width can still be used for height.
   const dpr = devicePixelRatio || 1;
-  cell = Math.max(3, Math.floor(Math.min($('stage').clientWidth / COLS, room / MIN_ROWS) * dpr) / dpr);
-  rows = Math.max(MIN_ROWS, Math.min(MAX_ROWS, Math.floor(room / cell)));
+  cell = Math.max(3, Math.floor(Math.min($('stage').clientWidth / COLS, room / least) * dpr) / dpr);
+  rows = Math.max(least, Math.min(MAX_ROWS, Math.floor(room / cell)));
+  lastArt = lastDigits = '';
 }
 
 // One short note at a time at the top of the Timer tab, and never while you are focusing.
 function pickNotice() {
   const { S, ST, STATS, X, L } = C, now = Date.now();
+  // Right after installing: one line that says where to begin.
+  if (hello && ST.status === 'idle' && !X.seen.hello) return {
+    id: 'hello', text: t('helloT', L), close: () => C.seen('hello'),
+    acts: [[t('helloBtn', L), () => { C.seen('hello'); C.go('settings'); document.querySelector('#snav [data-sec=block]').click(); }]]
+  };
   if (X.away && X.away.gone && now - X.away.since < 12 * 3600000) return {
     id: 'away', text: t('awCard', L, { m: Math.round(X.away.gone / 60000) }),
     acts: [[t('awYes', L), () => C.send('away', 'keep')], [t('awNo', L), () => C.send('away', 'drop')]],
@@ -152,15 +144,17 @@ export function paint(ctx) {
   $('main').disabled = running && locked;
   $('reset').disabled = locked || idle;
   $('skip').disabled = locked;
-  $('strict').hidden = !locked;
+  // Strict mode: when no button would work, say when it ends instead of showing three dead ones.
+  $('strict').hidden = !(running && locked);
+  $('vTimer').querySelector('.controls').hidden = running && locked;
+  $('strictT').textContent = t('lockedUntil', L, { t: new Date(ST.endAt).toLocaleTimeString(L === 'ar' ? 'ar-EG-u-nu-latn' : undefined, { hour: 'numeric', minute: '2-digit' }) });
 
   // A break is for resting: the work field and the goal step aside, and the buttons are quiet.
   const isFocus = ST.phase === 'focus';
+  $('vTimer').classList.toggle('live', !idle);
   $('vTimer').classList.toggle('break', !isFocus);
   $('vTimer').classList.toggle('resting', !isFocus && !idle);
-  $('skipT').hidden = isFocus;
-  $('skipT').textContent = t(idle ? 'skipBreak' : 'endBreak', L);
-  $('skip').title = $('skip').ariaLabel = isFocus ? t('skip', L) : $('skipT').textContent;
+  $('skipT').textContent = $('skip').title = $('skip').ariaLabel = t(isFocus ? 'skip' : idle ? 'skipBreak' : 'endBreak', L);
   $('more').hidden = !canAddTime(S, ST);
   // On a break the lines under the window say how to rest, where the quote is during focus.
   $('rest').hidden = isFocus;
@@ -207,10 +201,7 @@ export function paint(ctx) {
     q.append('“' + quote.q + '”');
     if (quote.a) { const s = document.createElement('small'); s.textContent = quote.a; q.append(s); }
   }
-  if (lastPhase && lastPhase !== ST.phase && wasRunning) {
-    $('stage').classList.remove('done'); void $('stage').offsetWidth; $('stage').classList.add('done');
-  }
-  lastPhase = ST.phase; wasRunning = running;
+  lastPhase = ST.phase;
   lastDigits = ''; lastArt = '';
   fit();
   draw(); // right away, so the layout never waits for the next animation frame
@@ -224,27 +215,22 @@ function frame(now) {
 }
 
 function draw() {
-  if (C.S) {
-    const { $, S, ST, L } = C, now = Date.now();
-    const txt = fmtClock(timeLeft(ST, S, now));
-    if (!$('vTimer').hidden) {
-      const dur = ST.duration || phaseDuration(ST.phase, S), p = progress(ST, S, now);
-      // While running, the newest pixels pop in and the next one glows, so draw every frame.
-      // Otherwise the picture doesn't change: draw it once, not 60 times a second.
-      const key = ST.phase + ST.status + p.toFixed(4) + cell;
-      if (ST.phase !== 'focus') drawRest(dur, p);
-      else if ((ST.status === 'running' && !still.matches) || key !== lastArt) {
-        drawArt($('art'), LOOK_ART[lookOf(S, C.STATS, C.EARNED)], p, dur, { cell, now: still.matches ? 0 : performance.now() });
-        $('stage').style.setProperty('--p', p.toFixed(3));
-        lastArt = key;
-      }
-      if (txt !== lastDigits) {
-        $('time').setAttribute('aria-label', txt);
-        drawDigits($('time'), txt, getComputedStyle(document.body).getPropertyValue('--text').trim() || '#F8F1E9', digit);
-        lastDigits = txt;
-        setTitle();
-      }
-    }
+  if (!C.S || C.$('vTimer').hidden) return;
+  const { $, S, ST } = C, now = Date.now(), txt = fmtClock(timeLeft(ST, S, now));
+  const dur = ST.duration || phaseDuration(ST.phase, S), p = progress(ST, S, now);
+  // While running, the newest squares ripen and the next one glows, so draw every frame.
+  // Otherwise the picture doesn't change: draw it once, not 30 times a second.
+  if (ST.phase !== 'focus') drawRest(dur, p);
+  else {
+    const look = lookOf(S, C.STATS, C.EARNED), moves = ST.status === 'running' && !still.matches, key = [ST.phase, ST.status, look, p.toFixed(4), cell, rows].join();
+    if (moves || key !== lastArt) drawFocus($('art'), { cell, rows, art: LOOK_ART[look], gone: p, duration: moves ? dur : 0, now: moves ? performance.now() : 0 });
+    lastArt = key;
+  }
+  if (txt !== lastDigits) {
+    $('time').setAttribute('aria-label', txt);
+    drawDigits($('time'), txt, getComputedStyle(document.body).getPropertyValue('--text').trim() || '#F8F1E9', digit);
+    lastDigits = txt;
+    setTitle();
   }
 }
 
@@ -271,7 +257,6 @@ function drawRest(dur, p) {
   // With reduced motion, and before a break starts, the picture holds still.
   const hold = idle || still.matches;
   drawBreak($('art'), { cell, rows, phase: ST.phase, art: LOOK_ART[look], air, gone: p, out: hold ? 0.5 : a.out, show: hold ? 0.5 : a.inn ? 0 : guide ? a.show : a.show * 0.5 });
-  $('stage').style.setProperty('--p', p.toFixed(3));
 }
 
 // The tab title counts down too, so you can see it from other tabs. A timer keeps it

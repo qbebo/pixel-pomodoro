@@ -222,7 +222,7 @@ function paintLive(s, st) {
       ? (st.task ? st.task + ' · ' : '') + (paused ? t('paused', L) + ' · ' : '') + t('tipLeft', L, { p: phase, t: text })
       : t('appName', L) });
   }
-  // The icon fills in with the timer, like the big tomato.
+  // The icon ripens with the timer, like the big tomato.
   if (!live) {
     if (lastIcon !== 'rest') { lastIcon = 'rest'; chrome.action.setIcon({ path: { 16: 'icons/16.png', 32: 'icons/32.png', 48: 'icons/48.png' } }).catch(() => {}); }
     return;
@@ -234,7 +234,7 @@ function paintLive(s, st) {
   const ikey = st.phase + filled + st.status + look;
   if (ikey !== lastIcon) {
     lastIcon = ikey;
-    chrome.action.setIcon({ imageData: iconFor(art, p, paused).imageData }).catch(() => {});
+    chrome.action.setIcon({ imageData: iconFor(art, p, paused) }).catch(() => {});
   }
 }
 
@@ -577,5 +577,5 @@ chrome.runtime.onInstalled.addListener(e => {
     if (look !== 'classic') await chrome.storage.local.set({ newLook: { look } });
   });
   queue(boot);
-  if (e.reason === 'install') chrome.tabs.create({ url: APP + '?full=1&welcome=1#settings' });
+  if (e.reason === 'install') chrome.tabs.create({ url: APP + '?full=1&welcome=1#timer' });
 });

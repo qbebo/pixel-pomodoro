@@ -1,11 +1,11 @@
 // The Garden tab: every tomato you have grown, a 6-month calendar and your recent days.
 import { todayKey, sumAll, streaks, goldenCount, milestones, openLooks, lookOf, LOOKS, weekStart, weekSum } from './core.js';
 import { t, fmtSpent, fmtPomos } from './i18n.js';
-import { squares, setHTML } from './motion.js';
-import { LOOK_ART, TOMATO, GOLDEN, FLAME, drawSprite, prep } from './sprites.js';
+import { setHTML } from './motion.js';
+import { LOOK_ART, TOMATO, GOLDEN, UNRIPE, FLAME, drawSprite, prep } from './sprites.js';
+import { drawGarden, gardenCols, PLOT, BADGES } from './garden-art.js';
 
-const WEEKS = 26;
-let C, showAll = false;
+let C, WEEKS = 26, shownDays = 7, allMiles = false;
 
 const dateOf = k => new Date(k + 'T00:00:00');
 const fmtDate = (d, o) => d.toLocaleDateString(C.L === 'ar' ? 'ar-EG-u-nu-latn' : undefined, o);
@@ -13,6 +13,9 @@ const fmtDate = (d, o) => d.toLocaleDateString(C.L === 'ar' ? 'ar-EG-u-nu-latn' 
 export function init(ctx) {
   C = ctx;
   const { $ } = ctx;
+  WEEKS = ctx.full ? 26 : 13; shownDays = ctx.full ? 7 : 4; // the popup shows less, so nothing is cut off
+  $('allMiles').onclick = () => { allMiles = true; paintMiles(); };
+  if (ctx.full) addEventListener('resize', () => { if (C.S && !$('vGarden').hidden) paintBed(); });
   drawSprite(prep($('icT'), 12, 12), TOMATO, 0, 0, 0.5);
   drawSprite(prep($('icG'), 12, 12), GOLDEN, 0, 0, 0.5);
   drawSprite(prep($('icF'), 7, 9), FLAME, 0, 0, 1);
@@ -62,8 +65,6 @@ export function paint(ctx) {
   $('todayBig').textContent = te.golden ? t('gTodayDone', L) : t('goalOf', L, { n: te.n, m: S.goal });
   $('todaySub').textContent = te.golden ? fmtPomos(te.n, L) + ' · ' + fmtSpent(te.ms, L) : t('gLeft', L, { n: left });
   $('goalNote').textContent = t('gGoalNote', L, { n: S.goal });
-  $('gGbar').className = 'gbar big' + (te.golden ? ' gold' : '');
-  squares($('gGbar'), S.goal, i => i < te.n ? 'on' : '');
   const basket = $('basket'), slots = Math.max(S.goal, te.n);
   // Tomatoes shrink to fit one row when they can, and never grow past their normal size.
   const room = (basket.clientWidth || (ctx.full ? 800 : 316)) - 4 * (slots - 1);
@@ -74,7 +75,7 @@ export function paint(ctx) {
     const cv = document.createElement('canvas'), gg = prep(cv, sz, sz);
     cv.setAttribute('aria-hidden', 'true');
     if (i < te.n) drawSprite(gg, i === goldAt && te.golden ? GOLDEN : TOMATO, 0, 0, px);
-    else drawSprite(gg, i === goldAt ? GOLDEN : TOMATO, 0, 0, px, true);
+    else { cv.className = 'wait'; drawSprite(gg, i === goldAt ? GOLDEN : UNRIPE, 0, 0, px); } // still green
     if (i === goldAt && !te.golden) cv.title = t('gGoldTip', L);
     basket.append(cv);
   }
@@ -82,20 +83,35 @@ export function paint(ctx) {
   const w0 = weekStart(), w1 = new Date(w0); w1.setDate(w1.getDate() - 7);
   $('weekLine').textContent = t('gWeek', L, { a: fmtPomos(weekSum(STATS, w0).n, L), b: fmtPomos(weekSum(STATS, w1).n, L) });
 
+  paintBed();
   paintMiles();
   paintCalendar(k);
   paintRows();
 }
 
+// The bed at the top: a plant for each of the last days, with a tomato for each session.
+function paintBed() {
+  const { $, S, STATS, L, esc, full } = C, count = full && innerWidth >= 700 ? 14 : 7;
+  const days = [...Array(count)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (count - 1 - i)); return { d, n: 0, ...STATS[todayKey(d)] }; });
+  const room = $('bed').parentElement.clientWidth || 352, dpr = devicePixelRatio || 1, cell = Math.max(2, Math.floor(room / gardenCols(count) * dpr) / dpr);
+  drawGarden($('bed'), days.map(e => ({ n: e.n, golden: e.golden, goal: e.goal || S.goal })), cell, Math.max(gardenCols(count), Math.floor(room / cell)));
+  $('bedDays').textContent = t('gDays', L, { n: count });
+  $('bed').setAttribute('aria-label', t('gDays', L, { n: count }));
+  $('beds').style.width = count * PLOT * cell + 'px';
+  $('beds').innerHTML = days.map((e, i) => `<span${i === count - 1 ? ' class="now"' : ''} title="${esc(fmtDate(e.d, { weekday: 'long', day: 'numeric', month: 'long' }))}"><b${e.golden ? ' class="gold"' : ''}>${e.n}</b>${esc(fmtDate(e.d, { weekday: L === 'ar' && !full ? 'narrow' : 'short' }))}</span>`).join('');
+}
+
 // Badges, and the looks they unlock.
 function paintMiles() {
   const { $, S, STATS, EARNED, L, esc } = C;
-  const list = milestones(STATS, EARNED), art = { n: TOMATO, streak: FLAME, gold: GOLDEN };
+  const list = milestones(STATS, EARNED), next = list.filter(m => !m.done).slice(0, 3);
+  // The popup shows the next three, or the last three when you have them all.
+  const few = !C.full && !allMiles, now = next.length === 3 ? next : list.slice(-3);
+  $('allMiles').hidden = !few;
   $('milesN').textContent = t('gMilesN', L, { n: list.filter(m => m.done).length, m: list.length });
-  $('miles').innerHTML = list.map(m => `<div class="mile${m.done ? ' on' : ''}"><canvas aria-hidden="true"></canvas><b>${esc(t('mile_' + m.id, L))}</b><small>${esc(m.done ? t('gEarned', L) : t('left_' + m.k, L, { n: m.left }))}</small></div>`).join('');
+  $('miles').innerHTML = list.map(m => `<div class="mile${m.done ? ' on' : ''}"${few && !now.includes(m) ? ' hidden' : ''}><canvas aria-hidden="true"></canvas><b>${esc(t('mile_' + m.id, L))}</b><small>${esc(m.done ? t('gEarned', L) : t('left_' + m.k, L, { n: m.left }))}</small></div>`).join('');
   $('miles').querySelectorAll('canvas').forEach((cv, i) => {
-    const m = list[i];
-    if (m.k === 'streak') drawSprite(prep(cv, 28, 36), FLAME, 0, 0, 4, !m.done); else drawSprite(prep(cv, 36, 36), art[m.k], 0, 0, 1.5, !m.done);
+    drawSprite(prep(cv, 48, 48), BADGES[list[i].id], 0, 0, 3, !list[i].done);
   });
   const open = openLooks(STATS, EARNED), cur = lookOf(S, STATS, EARNED);
   const focused = document.activeElement.dataset.look;
@@ -108,7 +124,8 @@ function paintMiles() {
 }
 
 function paintCalendar(todayK) {
-  const { $, S, STATS, esc } = C;
+  const { $, S, STATS, esc, L } = C;
+  $('calT').textContent = t(WEEKS === 26 ? 'gCalendar' : 'gCalendar3', L);
   const today = dateOf(todayK);
   const start = new Date(today); start.setDate(start.getDate() - start.getDay() - (WEEKS - 1) * 7);
   const names = [...Array(7)].map((_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return i % 2 ? fmtDate(d, { weekday: 'short' }) : ''; });
@@ -142,11 +159,11 @@ function paintCalendar(todayK) {
 function paintRows() {
   const { $, STATS, L, esc } = C;
   const allKeys = Object.keys(STATS).filter(k => STATS[k].n > 0).sort().reverse();
-  const keys = allKeys.slice(0, showAll ? 365 : 10);
+  const keys = allKeys.slice(0, shownDays);
   const rows = $('rows');
   if (!keys.length) {
     rows.innerHTML = `<div class="emptybox"><canvas id="sprout" aria-hidden="true"></canvas><b>${esc(t('gEmptyT', L))}</b><span>${esc(t('gEmptyB', L))}</span></div>`;
-    drawSprite(prep($('sprout'), 72, 72), TOMATO, 0, 0, 3, true);
+    drawSprite(prep($('sprout'), 64, 64), BADGES.t1, 0, 0, 4);
     return;
   }
   rows.innerHTML = '';
@@ -166,8 +183,8 @@ function paintRows() {
   if (allKeys.length > keys.length) {
     const b = document.createElement('button');
     b.className = 'btn sm'; b.style.cssText = 'margin-top:14px;align-self:center';
-    b.textContent = t('gShowMore', L, { n: Math.min(allKeys.length, 365) - keys.length });
-    b.onclick = () => { showAll = true; paintRows(); };
+    b.textContent = t('gShowMore', L, { n: Math.min(14, allKeys.length - keys.length) });
+    b.onclick = () => { shownDays += 14; paintRows(); };
     rows.append(b);
   }
 }

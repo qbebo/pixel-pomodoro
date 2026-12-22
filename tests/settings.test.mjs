@@ -115,5 +115,30 @@ eq('no page errors', x.errors, []);
   }
   await x.bg(() => chrome.storage.local.remove('wake')); await x.setS({ lang: 'en' });
 }
+// the highlight stays on the open tab when the language changes, and the pages share the same edges
+{
+  const h = await x.app('settings', true);
+  const right = () => h.evaluate(() => ['tabs', 'snav'].every(id => { const box = document.getElementById(id), on = box.querySelector('[aria-selected=true]'); return Math.abs(new DOMMatrix(getComputedStyle(box, '::before').transform).e - on.offsetLeft) < 1; }));
+  const r = []; for (const lang of ['ar', 'en', 'ar', 'en']) { await x.setS({ lang }); await wait(500); r.push(await right()); }
+  eq('the highlight follows a change of language', r, [true, true, true, true]);
+  await h.click('#t_block');
+  check('the long lists start folded in the popup', await h.isHidden('#addIn') && await h.isHidden('#allowIn'));
+  await h.click('.fold:first-of-type summary'); check('and open with one click', await h.isVisible('#addIn'));
+  await h.close();
+  const f = await x.app('timer'), edges = [];
+  for (const v of ['timer', 'garden', 'settings']) edges.push(await f.evaluate(async v => { location.hash = v; await new Promise(r => setTimeout(r, 200)); const e = [...document.querySelectorAll('.view')].find(e => !e.hidden); return Math.round(e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft) - document.getElementById('logo').getBoundingClientRect().left); }, v));
+  eq('every page starts under the logo', edges, [0, 0, 0]);
+  // strict mode says when it ends
+  await x.setS({ strict: true }); await x.run(); await f.evaluate(() => { location.hash = 'timer'; }); await wait(300);
+  check('strict: one line instead of three dead buttons', (await f.textContent('#strictT')).startsWith('Locked until') && await f.isHidden('#main'));
+  await x.set({ state: { ...(await x.get('state')), status: 'paused', remaining: 6e5 } });
+  check('strict: a paused session can still go on', await f.isVisible('#main') && await f.isHidden('#strict'));
+  await x.setS({ strict: false }); await x.stop(); await f.close();
+  // the first page after installing
+  const w = await x.ctx.newPage(); await w.goto(`chrome-extension://${x.id}/app.html?full=1&welcome=1#timer`); await wait(400);
+  check('a new user lands on the timer with one line of help', await w.isVisible('#main') && (await w.textContent('#noticeT')).startsWith('Welcome'));
+  await w.click('#noticeActs button'); await wait(300); check('which leads to the sites', await w.isVisible('#p_block'));
+  await w.close();
+}
 eq('still no page errors', x.errors, []);
 await x.close(); done();

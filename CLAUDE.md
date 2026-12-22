@@ -37,7 +37,7 @@ The patterns in `PARTS` (Shorts, Reels) and `allowRegex()` run in both the brows
 
 **`overlay.js` stands alone.** It is a content script, so it cannot import modules: it has its own copies of the texts, defaults and clock format. Change them together with `src/core.js` and `src/i18n.js`. It is registered at run time, only after the user turns it on and grants the optional host permission.
 
-**Pictures and sounds are code.** Pixel art is in `src/sprites.js` and drawn on canvas; the chimes are synthesized in `offscreen.js`.
+**Pictures and sounds are code.** Every screen looks out of the same pixel window, painted in `src/scene.js`: daylight for focus (the tomato ripens with the session), evening or night for breaks (the sun follows the breath, the tea fills), sunrise for coming back. `src/sprites.js` holds the sprites, `src/garden-art.js` the garden and the badges, `src/icon.js` the toolbar icon. `fit()` in `v-timer.js` and `v-back.js` gives the window whatever room is left, so those screens never scroll; the chimes are synthesized in `offscreen.js`.
 
 ## Things to keep in mind
 

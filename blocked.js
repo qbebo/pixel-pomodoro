@@ -1,6 +1,7 @@
-import { getAll, timeLeft, progress, phaseDuration, blockRules, blockHit, isLocked, allowFor, fmtClock, hostOf, PARTS, lookOf } from './src/core.js';
-import { t, langOf, applyI18n } from './src/i18n.js';
-import { LOOK_ART, CUP, drawArt, drawDigits } from './src/sprites.js';
+import { getAll, timeLeft, progress, phaseDuration, blockRules, blockHit, isLocked, allowFor, fmtClock, hostOf, PARTS, lookOf, breakIdea } from './src/core.js';
+import { t, tList, langOf, applyI18n } from './src/i18n.js';
+import { LOOK_ART, drawDigits } from './src/sprites.js';
+import { drawFocus, drawBreak, COLS } from './src/scene.js';
 import { allowPicker, addAllow } from './src/allow.js';
 import { askWait } from './src/wait.js';
 import { ready, still } from './src/motion.js';
@@ -27,7 +28,8 @@ async function refresh() {
   const all = await getAll();
   ({ settings: S, state: ST } = all);
   look = lookOf(S, all.stats, all.earned);
-  L = langOf(S);
+  // Another language: another quote, and the choices are written again.
+  if (L !== langOf(S)) { L = langOf(S); quote = null; $('pick').hidden = true; }
   applyI18n(document, L);
   if (!quote) showQuote();
   paint();
@@ -39,17 +41,21 @@ function paint() {
   document.body.dataset.phase = ST.phase;
   const locked = stillBlocked();
   if (locked && locked.part) site = PARTS[locked.part].name;
-  $('lockedView').hidden = $('back').hidden = $('another').hidden = !locked;
-  $('openView').hidden = $('open').hidden = locked;
-  const onBreak = ST.phase !== 'focus';
+  const onBreak = ST.phase !== 'focus' && ST.status !== 'idle';
+  // Quotes are for focus. On a break it says what to do instead, and never pushes you into the site.
+  $('bq').hidden = $('another').hidden = !locked || onBreak;
+  $('openTitle').hidden = locked && !onBreak;
+  $('open').hidden = locked;
+  $('back').hidden = !locked && !onBreak;
+  $('open').className = onBreak ? 'btn' : 'primary';
   $('back').textContent = t(onBreak ? 'goBack' : 'backToWork', L);
   $('allowBtn').hidden = !locked || onBreak || !found.length || isLocked(S, ST) || !$('pick').hidden;
   $('allowNo').hidden = !locked || onBreak || !found.length || !isLocked(S, ST);
   if (!locked || isLocked(S, ST)) $('pick').hidden = true;
-  $('tag').textContent = locked ? t(onBreak ? 'breakTag' : 'blockedTag', L, { site }) : site;
+  $('tag').textContent = locked ? t(onBreak ? 'breakTag' : 'blockedTag', L, { site }) : onBreak ? t('breakTitle', L) : site;
   $('led').className = 'led' + (locked ? ' on' : '');
   $('open').textContent = t('openSite', L, { site });
-  $('openTitle').textContent = ST.phase !== 'focus' && ST.status !== 'idle' ? t('breakTitle', L) : t('stoppedTitle', L);
+  $('openTitle').textContent = onBreak ? breakIdea(ST, tList('ideas', L)) : t('stoppedTitle', L);
   $('mini').hidden = ST.status === 'idle';
   $('left').textContent = ST.status === 'paused' && locked && !onBreak ? t('pausedFocus', L) : locked ? t(onBreak ? 'leftBreak' : 'leftFocus', L) : t(ST.phase, L);
   lastDigits = '';
@@ -60,11 +66,13 @@ function frame(at) {
   if (S && at - drawn > 30) {
     drawn = at;
     const now = Date.now();
-    drawArt($('art'), ST.phase === 'focus' ? LOOK_ART[look] : CUP, progress(ST, S, now), ST.duration || phaseDuration(ST.phase, S), { cell: 4, now: still.matches ? 0 : performance.now() });
+    const cell = Math.min(7, (innerWidth - 48) / COLS), opt = { cell, rows: innerWidth > 860 ? 40 : 30, art: LOOK_ART[look], gone: progress(ST, S, now) }, clock = still.matches ? 0 : performance.now();
+    if (ST.phase === 'focus') drawFocus($('art'), { ...opt, now: ST.status === 'running' ? clock : 0, duration: still.matches ? 0 : ST.duration || phaseDuration('focus', S) });
+    else { const k = (1 - Math.cos(clock / 1600)) / 2; drawBreak($('art'), { ...opt, phase: ST.phase, air: 0.3 * k, out: (clock % 10000) / 10000, show: 0.6 * Math.sin(Math.PI * (clock % 10000) / 10000) }); }
     const txt = fmtClock(timeLeft(ST, S, now));
     if (txt !== lastDigits) {
       $('time').setAttribute('aria-label', txt);
-      drawDigits($('time'), txt, '#F1E8DF', 4);
+      drawDigits($('time'), txt, '#F1E8DF', 7);
       lastDigits = txt;
       document.title = stillBlocked() ? txt + ' · ' + t('appName', L) : site;
     }

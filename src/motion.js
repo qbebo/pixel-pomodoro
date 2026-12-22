@@ -22,6 +22,8 @@ export function slider(box) {
   const sizes = new ResizeObserver(() => place(false));
   sizes.observe(box);
   box.querySelectorAll('button').forEach(b => sizes.observe(b));
+  // Another language can turn the page around without changing any size.
+  new MutationObserver(() => place(false)).observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'lang'] });
 }
 
 // Shows or hides a row by opening it up, so what is below it glides instead of jumping.

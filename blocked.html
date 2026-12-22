@@ -6,51 +6,53 @@
 <title>Pixel Pomodoro</title>
 <link rel="stylesheet" href="src/ui.css">
 <style>
-body{min-height:100vh;display:grid;place-items:center;padding:40px 24px}
-main{width:min(720px,100%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:30px}
-.mini{display:flex;align-items:center;gap:18px;padding:12px 20px 12px 14px;border-radius:22px;background:var(--card);border:1px solid var(--line)}
-[dir=rtl] .mini{padding:12px 14px 12px 20px}
-.mini .tx{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-.mini .tx span{font-size:12.5px;color:var(--muted);font-weight:600}
-blockquote{max-width:640px;animation:rise .5s var(--ease) both}
-blockquote p{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;font-size:clamp(26px,4vw,40px);line-height:1.28;letter-spacing:-.01em;text-wrap:balance}
-blockquote p.ar{font-family:"Sakkal Majalla","Traditional Arabic","Amiri","Noto Naskh Arabic","Geeza Pro","Segoe UI",serif;font-size:clamp(32px,5vw,50px);line-height:1.35}
-blockquote footer{margin-top:16px;color:var(--dim);font-size:14px;font-weight:600;letter-spacing:.04em}
-blockquote footer::before{content:"— "}
-.mark{font-family:Georgia,serif;font-size:90px;line-height:.5;color:var(--acc);opacity:.6;height:34px}
-.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
-.pick{width:min(420px,100%);margin-top:-14px}
+/* Words and buttons on one side, the window with the time left on the other. */
+body{min-height:100vh;display:grid;place-items:center;padding:32px 24px}
+main{width:min(980px,100%);display:grid;grid-template-columns:minmax(0,1fr) 406px;column-gap:56px;align-items:center}
+.words{display:flex;flex-direction:column;align-items:flex-start;gap:26px;text-align:start}
+blockquote{animation:rise .5s var(--ease) both}
+blockquote p,h1{font-family:var(--display);font-size:clamp(26px,3vw,36px);font-weight:650;line-height:1.25;letter-spacing:-.015em;text-wrap:balance}
+[dir=rtl] h1,blockquote p.ar{font-family:var(--arabic);line-height:1.5}
+blockquote footer{margin-top:14px;color:var(--muted);font-size:15px}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.actions .btn{height:46px}
+.pick{width:min(420px,100%);margin:0}
 .sub{color:var(--muted);font-size:14px;max-width:440px}
-h1{font-family:var(--display);font-size:clamp(26px,4vw,36px);letter-spacing:-.02em}
+.window{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+.window span{font-size:13.5px;color:var(--muted);font-weight:600;margin-top:-6px}
 #openView,#open,.pick{animation:rise .35s var(--ease) both}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
+/* The timer is stopped: there is no time to show. */
+main:has(.window[hidden]){grid-template-columns:minmax(0,1fr);justify-items:center}
+main:has(.window[hidden]) .words{align-items:center;text-align:center}
+@media (max-width:860px){
+  body{padding:20px 24px}
+  main{grid-template-columns:minmax(0,1fr);row-gap:24px;justify-items:center}
+  .words{gap:20px}
+  .words{align-items:center;text-align:center;order:1}
+  .actions{justify-content:center}
+}
 </style>
 </head>
 <body class="boot">
 <main>
-  <span class="pill"><i class="led on" id="led"></i><span id="tag"></span></span>
-
-  <div id="lockedView">
-    <div class="mark" aria-hidden="true">“</div>
+  <div class="words">
+    <span class="pill"><i class="led on" id="led"></i><span id="tag"></span></span>
     <blockquote id="bq"><p id="q"></p><footer id="a"></footer></blockquote>
+    <h1 id="openTitle" hidden></h1>
+    <div class="actions">
+      <button class="primary" id="back"></button>
+      <button class="btn" id="open" hidden></button>
+      <button class="btn" id="another" data-i18n="newQuote"></button>
+      <button class="btn" id="allowBtn" data-i18n="allowThis" hidden></button>
+    </div>
+    <div class="pick" id="pick" hidden></div>
+    <p class="sub" id="allowNo" data-i18n="allowStrict" hidden></p>
   </div>
-  <div id="openView" hidden>
-    <h1 id="openTitle"></h1>
-  </div>
-
-  <div class="mini" id="mini">
+  <div class="window" id="mini">
     <canvas id="art" aria-hidden="true"></canvas>
-    <div class="tx"><canvas id="time" role="timer" aria-live="off"></canvas><span id="left"></span></div>
+    <canvas id="time" role="timer" aria-live="off"></canvas><span id="left"></span>
   </div>
-
-  <div class="actions">
-    <button class="primary" id="back" data-i18n="backToWork"></button>
-    <button class="btn" id="another" data-i18n="newQuote"></button>
-    <button class="btn" id="allowBtn" data-i18n="allowThis" hidden></button>
-    <button class="primary" id="open" hidden></button>
-  </div>
-  <div class="pick" id="pick" hidden></div>
-  <p class="sub" id="allowNo" data-i18n="allowStrict" hidden></p>
 </main>
 <script type="module" src="blocked.js"></script>
 </body>
