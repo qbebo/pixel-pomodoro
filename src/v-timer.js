@@ -1,5 +1,5 @@
 // The Timer tab: the pixel tomato, the clock, the controls and today's goal.
-import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy, PARTS, canAddTime, canFlow, breakIdea, breath, breathTime, lookOf, weekStart, weekSum } from './core.js';
+import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy, PARTS, canAddTime, canFlow, breakIdea, breath, restPic, lookOf, weekStart, weekSum } from './core.js';
 import { t, tList, fmtSpent, fmtPomos } from './i18n.js';
 import { LOOK_ART, FLAME, drawArt, drawDigits, drawSprite, prep } from './sprites.js';
 import { still, squares } from './motion.js';
@@ -142,9 +142,9 @@ export function paint(ctx) {
   $('more').hidden = !canAddTime(S, ST);
   // On a break the lines under the tomato say how to rest, where the quote is during focus.
   $('rest').hidden = isFocus;
-  if (isFocus || idle) roundAt = 0;
+  if (isFocus || idle || roundAt > restGone() + 1000) roundAt = 0; // a new break starts from its own first breath
   const i = breakIdea(ST, tList('ideas', L));
-  $('idea').textContent = idle && breathTime(phaseDuration(ST.phase, S)) === 60000 ? t('breakPlan', L, { i: L === 'en' ? i[0].toLowerCase() + i.slice(1) : i }) : i;
+  $('idea').textContent = idle ? t('breakPlan', L, { i: L === 'en' ? i[0].toLowerCase() + i.slice(1) : i }) : i;
   $('task').placeholder = t(isFocus ? 'taskPh' : 'taskNextPh', L);
   $('quote').hidden = !ctx.full || !isFocus;
   $('label').textContent = ST.status === 'paused' ? t('paused', L) : running ? t(isFocus ? 'focusing' : 'onBreak', L) : t(isFocus ? 'readyFocus' : 'readyBreak', L);
@@ -240,11 +240,12 @@ function drawRest(dur, p) {
     $('breath').style.opacity = a.show;
     squares($('pips'), a.of, i => i < a.second ? 'on' : '');
   }
-  const air = idle ? 0.25 : still.matches ? 0.6 : a.air;
-  const key = ST.phase + ST.status + p.toFixed(3) + cell + air.toFixed(3);
+  const air = idle ? 0.3 : still.matches ? 0.6 : a.air;
+  const pic = restPic(ST), key = pic + ST.phase + ST.status + p.toFixed(3) + cell + air.toFixed(3);
   if (key === lastArt) return;
   lastArt = key;
-  drawBreath($('art'), 24 * cell, air, p, guide && !a.inn && !still.matches ? a.show : 0);
+  // With reduced motion, and before a break starts, the picture holds still.
+  drawBreath($('art'), 24 * cell, pic, idle || still.matches ? { air, gone: p, out: 0.5, show: pic === 'cup' ? 0.5 : 0 } : { air, gone: p, out: a.out, show: a.inn ? 0 : guide ? a.show : pic === 'cup' ? a.show * 0.5 : 0 });
   $('stage').style.setProperty('--p', p.toFixed(3));
 }
 

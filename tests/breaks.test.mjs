@@ -86,7 +86,7 @@ await x.setS({ awayNote: false }); await x.run('focus', { gone: 12, sid: 7 });
 await leave('idle', 10); await back();
 check('turned off, it never asks', !(await x.get('away')));
 // breathing
-await x.run('short', { mins: 5, gone: 0 });
+await x.run('short', { mins: 5, gone: 0, idea: 1 });
 await app.bringToFront(); // a tab in the background isn't drawn
 const look = () => app.evaluate(() => {
   const cv = document.getElementById('art'), g = cv.getContext('2d'), w = cv.width, mid = Math.floor(w * 0.6), d = g.getImageData(0, mid, w, 1).data, ring = Math.ceil(w / 36) + 1;
@@ -100,20 +100,31 @@ check('a running break guides you in and out', seen.every(r => r.on) && inn.leng
 check('4 squares in, 6 out, one a second', inn.every(r => r.pips === 4) && out.every(r => r.pips === 6) && inn.at(-1).lit > inn[0].lit, seen.map(r => [r.lit, r.pips]));
 const widths = seen.map(r => r.wide);
 check('the tomato fills up and empties', Math.max(...widths) - Math.min(...widths) > 0.15 && inn.at(-1).wide > inn[0].wide && out.at(-1).wide < out[0].wide, widths);
-await x.run('short', { mins: 5, gone: 2 }); await wait(700);
+await x.run('short', { mins: 5, gone: 2, idea: 1 }); await wait(700);
 check('after a minute it says what to do instead', !(await look()).on && await app.isVisible('#again'));
 const rest = []; for (let i = 0; i < 10; i++) { rest.push((await look()).wide); await wait(500); }
 check('and the tomato breathes much less', Math.max(...rest) - Math.min(...rest) < 0.12, rest);
 await app.click('#again'); await wait(200);
 const again = await look();
 check('Breathe again starts another minute', again.on && again.word === 'Breathe in' && again.lit === 1, again);
+// the other picture: the glass of tea
+await x.run('short', { mins: 5, gone: 0, idea: 0 });
+const glass = () => app.evaluate(() => {
+  const cv = document.getElementById('art'), g = cv.getContext('2d'), k = cv.width / 32, at = (x, y) => g.getImageData(Math.floor((x + 4.5) * k), Math.floor((y + 3.5) * k), 1, 1).data;
+  let tea = 0; for (let y = 11; y <= 19; y++) { const [r, , b, a] = at(9, y); if (a > 128 && r - b > 80) tea++; }
+  return { word: document.getElementById('breath').textContent, tea, steam: at(12, 4)[3] > 40 };
+});
+const sips = []; for (let i = 0; i < 18; i++) { sips.push(await glass()); await wait(500); }
+const sIn = sips.filter(r => r.word === 'Breathe in'), sOut = sips.filter(r => r.word === 'Breathe out');
+check('the glass fills as you breathe in and empties as you breathe out', sIn.at(-1).tea - sIn[0].tea >= 4 && sOut[0].tea - sOut.at(-1).tea >= 3, sips);
+check('and the steam goes up only on the way out', sOut.some(r => r.steam) && !sIn.some(r => r.steam), sips);
 await x.run('focus', { gone: 5 });
 check('never during focus', await app.isHidden('#rest'));
 check('no emoji in the suggestion', !/\p{Extended_Pictographic}/u.test(ideas.join('')));
 const small = await x.app('timer', true); await x.run('short', { mins: 5, gone: 1 });
 const tall = () => small.evaluate(() => { const v = document.getElementById('views'); return Math.max(0, v.scrollHeight - v.clientHeight); });
-const heights = [await tall()]; await x.run('short', { mins: 5, gone: 3 }); heights.push(await tall());
-eq('the popup shows a break without scrolling', heights, [0, 0]);
+const heights = [await tall()]; await x.set({ state: { phase: 'short', status: 'idle', endAt: 0, remaining: 0, duration: 0, cycle: 0, task: '', idea: 0 } }); heights.push(await tall()); await x.run('short', { mins: 5, gone: 3 }); heights.push(await tall());
+eq('the popup shows a break without scrolling', heights, [0, 0, 0]);
 await small.close();
 
 // the suggestion when breaks are only picked, and where it sits

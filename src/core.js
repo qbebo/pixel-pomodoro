@@ -237,7 +237,13 @@ export const breathTime = duration => Math.max(1, Math.floor(Math.min(60000, dur
 export function breath(gone, duration) {
   const at = Math.max(0, gone) % 10000, inn = at < BREATH_IN * 1000, t = inn ? at : at - BREATH_IN * 1000, len = (inn ? BREATH_IN : BREATH_OUT) * 1000;
   const wave = (1 - Math.cos(Math.PI * t / len)) / 2, air = inn ? wave : 1 - wave, guide = gone >= 0 && gone < breathTime(duration);
-  return { guide, inn, air: guide ? air : air * 0.3, second: Math.floor(t / 1000) + 1, of: len / 1000, show: Math.min(1, t / 400, (len - t) / 400) };
+  return { guide, inn, air: guide ? air : air * 0.3, out: inn ? 0 : t / len, second: Math.floor(t / 1000) + 1, of: len / 1000, show: Math.min(1, t / 400, (len - t) / 400) };
+}
+
+// Which picture a break gets. It is random, but every two breaks have one of each, so it never feels stuck.
+export function restPic(st) {
+  const n = st.idea || 0, flip = Math.imul((n >> 1) + 1, 0x9E3779B1) >>> 31;
+  return (n & 1) === flip ? 'tomato' : 'cup';
 }
 
 export const breakIdea = (st, list) => list[(st.idea || 0) % list.length];

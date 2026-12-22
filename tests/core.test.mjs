@@ -1,6 +1,6 @@
 import { check, eq, done } from './lib.mjs';
 import { t, fmtPomos } from '../src/i18n.js';
-import { allowFor, allowRegex, blockHit, blockRules, needsWait, breath, loosens, DEFAULT_SETTINGS } from '../src/core.js';
+import { allowFor, allowRegex, blockHit, blockRules, needsWait, breath, restPic, loosens, DEFAULT_SETTINGS } from '../src/core.js';
 const kinds = u => allowFor(u).map(a => a.k + ':' + a.v);
 eq('video link', kinds('https://www.youtube.com/watch?v=abcDEF12345&t=5s'), ['video:abcDEF12345']);
 eq('video in a playlist offers both', kinds('youtube.com/watch?v=abcDEF12345&list=PLxyz_123'), ['video:abcDEF12345', 'list:PLxyz_123']);
@@ -38,6 +38,10 @@ for (const a of [...v.allow, ...g.allow]) check('regex under the browser limit',
 // breathing on a break
 eq('4 seconds in, 6 out', [0, 2000, 4000, 7000, 9999].map(g => { const a = breath(g, 3e5); return [a.inn, Math.round(a.air * 10) / 10, a.second, a.of]; }), [[true, 0, 1, 4], [true, 0.5, 3, 4], [false, 1, 1, 6], [false, 0.5, 4, 6], [false, 0, 6, 6]]);
 eq('the guide lasts a minute, or whole breaths of a very short break', [breath(59000, 3e5).guide, breath(60000, 3e5).guide, breath(19000, 6e4).guide, breath(20000, 6e4).guide], [true, false, true, false]);
+
+const pics = Array.from({ length: 60 }, (_, idea) => restPic({ idea }));
+check('each two breaks have one tomato and one glass', pics.every((p, i) => i % 2 || p !== pics[i + 1]));
+check('in no fixed order, and the same break keeps its picture', new Set(pics.filter((_, i) => i % 2 === 0)).size === 2 && restPic({ idea: 7 }) === pics[7] && restPic({}) === pics[0]);
 
 // words that change with the number
 eq('one day, two days', [t('left_streak', 'en', { n: 1 }), t('left_streak', 'en', { n: 2 })], ['1 day to go', '2 days to go']);
