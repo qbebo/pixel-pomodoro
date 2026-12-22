@@ -17,7 +17,7 @@ check('TikTok stays closed on a break when you block it', blocked(await x.visit(
 check('the other sites open on a break', !blocked(await x.visit('https://www.facebook.com/groups/1')));
 const idea = async n => { await x.run('short', { mins: 5, gone: 1, idea: n }); return (await app.isVisible('#idea')) && (await app.textContent('#idea')); };
 const ideas = [await idea(0), await idea(1), await idea(2)];
-check('each break suggests a stretch, a walk or water', /Stretch/.test(ideas[0]) && /Walk/.test(ideas[1]) && /water/.test(ideas[2]), ideas);
+check('each break suggests a stretch, a walk or water', /stretch/.test(ideas[0]) && /walk/.test(ideas[1]) && /water/.test(ideas[2]), ideas);
 await x.setS({ calm: false });
 check('turned off, Shorts open on a break', !blocked(await x.visit('https://www.youtube.com/shorts/abc')));
 check('and the suggestion stays', await app.isVisible('#idea'));
@@ -108,7 +108,7 @@ check('a running break guides you in and out', seen.every(r => r.on) && inn.leng
 check('4 squares in, 6 out, one a second', inn.every(r => r.pips === 4) && out.every(r => r.pips === 6) && inn.at(-1).lit > inn[0].lit, seen.map(r => [r.lit, r.pips]));
 const suns = seen.map(r => r.sun);
 check('the sun grows as you breathe in and shrinks as you breathe out', Math.max(...suns) > 2 * Math.min(...suns) && inn.at(-1).sun > inn[0].sun && out.at(-1).sun < out[0].sun, suns);
-await x.run('short', { mins: 5, gone: 2, idea: 1 }); await wait(700);
+await x.run('short', { mins: 5, gone: 2, idea: 3 }); await wait(700);
 const early = await look();
 check('after a minute it says what to do instead', !early.on && await app.isVisible('#again'));
 const rest = []; for (let i = 0; i < 10; i++) { rest.push((await look()).sun); await wait(500); }
@@ -116,9 +116,26 @@ check('and the sun moves much less', Math.max(...rest) - Math.min(...rest) < 0.5
 await app.click('#again'); await wait(200);
 const again = await look();
 check('Breathe again starts another minute', again.on && again.word === 'Breathe in' && again.lit === 1, again);
-await x.run('short', { mins: 5, gone: 4.8, idea: 1 }); await wait(300);
+await x.run('short', { mins: 5, gone: 4.8, idea: 3 }); await wait(300);
 check('the tea fills as the break passes', (await look()).tea - early.tea >= 3, [early.tea, (await look()).tea]);
 check('no more breathing offer in the last seconds', await app.isHidden('#again'));
+
+// the tomato talks, and does what it says
+const say = () => app.textContent('#idea'), pic = () => app.evaluate(() => document.getElementById('art').toDataURL());
+const said = []; for (const m of [1.1, 1.45, 1.8, 3, 4.75]) { await x.run('short', { mins: 5, gone: m, idea: 2 }); await wait(200); said.push(await say()); }
+check('it has three things to say, then it is quiet until the end', new Set(said.slice(0, 3)).size === 3 && said[3] === said[2] && said[4].startsWith('Nice break'), said);
+await x.run('short', { mins: 5, gone: 2, idea: 2 }); await wait(400);
+const moves = new Set(); for (let i = 0; i < 5; i++) { moves.add(await pic()); await wait(500); }
+check('it moves while it talks', moves.size > 2, moves.size);
+await x.set({ state: { ...(await st()), status: 'paused', remaining: 170000 } }); await wait(900);
+const held = await pic(); await wait(700); check('and stops with a pause', held === await pic());
+await x.run('short', { mins: 5, gone: 2, idea: 2 }); await wait(300); const first = await say();
+await app.click('#did'); await wait(200); const cheers = await say();
+check('"Did it!" makes it happy', !cheers.includes('water') && cheers !== first && (await app.textContent('#did')) === 'Something else', cheers);
+await app.click('#did'); await wait(200); const next = await say();
+check('and it has another idea', next.includes('eyes') && (await app.textContent('#did')) === 'Did it!', next);
+await x.run('focus', { gone: 1 }); await x.run('short', { mins: 5, gone: 1.1, idea: 1 }); await wait(200);
+check('the next break starts fresh', (await say()).includes('walk'), await say());
 
 // a break leaves the work behind
 const parts = async () => [await app.isVisible('#taskBox'), await app.isVisible('#toGarden'), await app.textContent('#skipT')];
@@ -133,6 +150,10 @@ const small = await x.app('timer', true); await x.run('short', { mins: 5, gone: 
 const tall = () => small.evaluate(() => { const v = document.getElementById('views'); return Math.max(0, v.scrollHeight - v.clientHeight); });
 const heights = [await tall()]; await x.set({ state: { phase: 'short', status: 'idle', endAt: 0, remaining: 0, duration: 0, cycle: 0, task: '', idea: 0 } }); heights.push(await tall()); await x.run('short', { mins: 5, gone: 3 }); heights.push(await tall());
 eq('the popup shows a break without scrolling', heights, [0, 0, 0]);
+// in the popup every line stays on one line, so nothing jumps
+await x.run('short', { mins: 5, gone: 2 }); await small.bringToFront();
+const wraps = await small.evaluate(async () => { const { tList, t } = await import('/src/i18n.js'), p = document.getElementById('idea'), bad = [], acts = ['stretch', 'walk', 'water', 'eyes', 'snack', 'tea']; for (const L of ['en', 'ar']) for (const l of [...acts.flatMap(a => tList('say_' + a, L)), ...tList('sayDone', L), t('sayEnd', L), ...acts.map(a => t('breakPlan', L, { i: t('do_' + a, L) }))]) { p.textContent = l; if (p.offsetHeight > 36) bad.push(l); } return bad; });
+eq('every line fits in the bubble', wraps, []);
 await small.close();
 
 // the suggestion when breaks are only picked, and where it sits

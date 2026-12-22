@@ -1,19 +1,27 @@
 // The Garden tab: every tomato you have grown, a 6-month calendar and your recent days.
-import { todayKey, sumAll, streaks, goldenCount, milestones, openLooks, lookOf, LOOKS, weekStart, weekSum } from './core.js';
-import { t, fmtSpent, fmtPomos } from './i18n.js';
-import { setHTML } from './motion.js';
+import { todayKey, sumAll, streaks, goldenCount, milestones, openLooks, lookOf, LOOKS, weekStart, weekSum, dayTime } from './core.js';
+import { t, localeOf, fmtSpent, fmtPomos } from './i18n.js';
+import { setHTML, still } from './motion.js';
 import { LOOK_ART, TOMATO, GOLDEN, UNRIPE, FLAME, drawSprite, prep } from './sprites.js';
-import { drawGarden, gardenCols, PLOT, BADGES } from './garden-art.js';
+import { drawGarden, gardenCols, flutter, plantTop, PLOT, BADGES } from './garden-art.js';
 
 let C, WEEKS = 26, shownDays = 7, allMiles = false;
 
 const dateOf = k => new Date(k + 'T00:00:00');
-const fmtDate = (d, o) => d.toLocaleDateString(C.L === 'ar' ? 'ar-EG-u-nu-latn' : undefined, o);
+const fmtDate = (d, o) => d.toLocaleDateString(localeOf(C.L), o);
 
 export function init(ctx) {
   C = ctx;
   const { $ } = ctx;
   WEEKS = ctx.full ? 26 : 13; shownDays = ctx.full ? 7 : 4; // the popup shows less, so nothing is cut off
+  // A click on a plant, or on the day under it, shows that day. A second click closes it.
+  const show = k => { pickedDay = pickedDay === k ? '' : k; paintDay(); };
+  $('beds').onclick = e => { const b = e.target.closest('[data-k]'); if (b) show(b.dataset.k); };
+  $('bed').onclick = e => {
+    const x = e.clientX, b = [...$('beds').children].find(b => { const r = b.getBoundingClientRect(); return x >= r.left && x < r.right; });
+    if (b) show(b.dataset.k);
+  };
+  requestAnimationFrame(fly);
   $('allMiles').onclick = () => { allMiles = true; paintMiles(); };
   if (ctx.full) addEventListener('resize', () => { if (C.S && !$('vGarden').hidden) paintBed(); });
   drawSprite(prep($('icT'), 12, 12), TOMATO, 0, 0, 0.5);
@@ -90,15 +98,44 @@ export function paint(ctx) {
 }
 
 // The bed at the top: a plant for each of the last days, with a tomato for each session.
+let bed = null, pickedDay = '', flown = 0;
 function paintBed() {
   const { $, S, STATS, L, esc, full } = C, count = full && innerWidth >= 700 ? 14 : 7;
   const days = [...Array(count)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (count - 1 - i)); return { d, n: 0, ...STATS[todayKey(d)] }; });
   const room = $('bed').parentElement.clientWidth || 352, dpr = devicePixelRatio || 1, cell = Math.max(2, Math.floor(room / gardenCols(count) * dpr) / dpr);
-  drawGarden($('bed'), days.map(e => ({ n: e.n, golden: e.golden, goal: e.goal || S.goal })), cell, Math.max(gardenCols(count), Math.floor(room / cell)));
+  // In Arabic the newest day is on the left, like the names under the plants.
+  const plants = days.map(e => ({ n: e.n, golden: e.golden, goal: e.goal || S.goal })), W = Math.max(gardenCols(count), Math.floor(room / cell)), rtl = L === 'ar';
+  const base = drawGarden($('bed'), rtl ? plants.reverse() : plants, cell, W, dayTime()), today = days[count - 1];
+  bed = { base, cell, x: Math.floor((W - count * PLOT) / 2) + (rtl ? 0 : count - 1) * PLOT + 6, top: plantTop(today.n), visit: !!today.golden };
+  if (bed.visit) flutter($('bed'), base, cell, 0, bed.x, bed.top);
   $('bedDays').textContent = t('gDays', L, { n: count });
   $('bed').setAttribute('aria-label', t('gDays', L, { n: count }));
+  $('bed').title = t('gPick', L);
   $('beds').style.width = count * PLOT * cell + 'px';
-  $('beds').innerHTML = days.map((e, i) => `<span${i === count - 1 ? ' class="now"' : ''} title="${esc(fmtDate(e.d, { weekday: 'long', day: 'numeric', month: 'long' }))}"><b${e.golden ? ' class="gold"' : ''}>${e.n}</b>${esc(fmtDate(e.d, { weekday: L === 'ar' && !full ? 'narrow' : 'short' }))}</span>`).join('');
+  const long = d => fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' }), focused = document.activeElement.dataset.k;
+  if (setHTML($('beds'), days.map((e, i) => `<button type="button" data-k="${todayKey(e.d)}"${i === count - 1 ? ' class="now"' : ''} aria-label="${esc(long(e.d))}: ${esc(e.n ? fmtPomos(e.n, L) : t('gNone', L))}"><b${e.golden ? ' class="gold"' : ''}>${e.n}</b>${esc(fmtDate(e.d, { weekday: L === 'ar' && !full ? 'narrow' : 'short' }))}</button>`).join('')) && focused) $('beds').querySelector(`[data-k="${focused}"]`)?.focus();
+  paintDay();
+}
+
+// The day of the plant you clicked: its tomatoes, its time and what you worked on.
+function paintDay() {
+  const { $, STATS, L, esc } = C, on = $('beds').querySelector(`[data-k="${pickedDay}"]`), e = STATS[pickedDay] || { n: 0, ms: 0 };
+  for (const b of $('beds').children) b.setAttribute('aria-pressed', b === on);
+  $('bedDay').hidden = !on;
+  if (!on) { pickedDay = ''; return; }
+  const tasks = Object.entries(e.tasks || {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  setHTML($('bedDay'), `<b>${esc(fmtDate(dateOf(pickedDay), { weekday: 'long', day: 'numeric', month: 'long' }))}</b><span>${esc([e.n ? fmtPomos(e.n, L) : t('gNone', L), e.ms >= 60000 ? fmtSpent(e.ms, L) : ''].filter(Boolean).join(' · '))}${e.golden ? ` · <i>★ ${esc(t('gStar', L))}</i>` : ''}</span>`
+    + (tasks.length ? `<div class="tasks">${tasks.map(([n, c]) => `<span dir="auto">${esc(n)}${c > 1 ? `<b>×${c}</b>` : ''}</span>`).join('')}</div>` : ''));
+}
+
+// The butterfly needs few pictures a second, and only while you look at the garden.
+let flyFrom = 0;
+function fly(now) {
+  if (bed && bed.visit && !still.matches && C.S && !C.$('vGarden').hidden) {
+    if (now - flown > 1000) flyFrom = now;
+    if (now - flown > 90) { flown = now; flutter(C.$('bed'), bed.base, bed.cell, now - flyFrom, bed.x, bed.top); }
+  }
+  requestAnimationFrame(fly);
 }
 
 // Badges, and the looks they unlock.

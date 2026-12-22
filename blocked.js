@@ -1,4 +1,4 @@
-import { getAll, timeLeft, progress, phaseDuration, blockRules, blockHit, isLocked, allowFor, fmtClock, hostOf, PARTS, lookOf, breakIdea } from './src/core.js';
+import { getAll, timeLeft, progress, phaseDuration, blockRules, blockHit, isLocked, allowFor, fmtClock, hostOf, PARTS, lookOf, breakAct, dayTime } from './src/core.js';
 import { t, tList, langOf, applyI18n } from './src/i18n.js';
 import { LOOK_ART, drawDigits } from './src/sprites.js';
 import { drawFocus, drawBreak, COLS } from './src/scene.js';
@@ -55,7 +55,7 @@ function paint() {
   $('tag').textContent = locked ? t(onBreak ? 'breakTag' : 'blockedTag', L, { site }) : onBreak ? t('breakTitle', L) : site;
   $('led').className = 'led' + (locked ? ' on' : '');
   $('open').textContent = t('openSite', L, { site });
-  $('openTitle').textContent = onBreak ? breakIdea(ST, tList('ideas', L)) : t('stoppedTitle', L);
+  $('openTitle').textContent = onBreak ? tList('say_' + breakAct(ST), L)[0] : t('stoppedTitle', L);
   $('mini').hidden = ST.status === 'idle';
   $('left').textContent = ST.status === 'paused' && locked && !onBreak ? t('pausedFocus', L) : locked ? t(onBreak ? 'leftBreak' : 'leftFocus', L) : t(ST.phase, L);
   lastDigits = '';
@@ -66,9 +66,9 @@ function frame(at) {
   if (S && at - drawn > 30) {
     drawn = at;
     const now = Date.now();
-    const cell = Math.min(7, (innerWidth - 48) / COLS), opt = { cell, rows: innerWidth > 860 ? 40 : 30, art: LOOK_ART[look], gone: progress(ST, S, now) }, clock = still.matches ? 0 : performance.now();
+    const cell = Math.min(7, (innerWidth - 48) / COLS), opt = { cell, rows: innerWidth > 860 ? 40 : 30, art: LOOK_ART[look], gone: progress(ST, S, now), when: dayTime(), cover: ST.status === 'paused' ? 1 : 0 }, clock = still.matches || ST.status === 'paused' ? 0 : performance.now();
     if (ST.phase === 'focus') drawFocus($('art'), { ...opt, now: ST.status === 'running' ? clock : 0, duration: still.matches ? 0 : ST.duration || phaseDuration('focus', S) });
-    else { const k = (1 - Math.cos(clock / 1600)) / 2; drawBreak($('art'), { ...opt, phase: ST.phase, air: 0.3 * k, out: (clock % 10000) / 10000, show: 0.6 * Math.sin(Math.PI * (clock % 10000) / 10000) }); }
+    else { const k = (1 - Math.cos(clock / 1600)) / 2; drawBreak($('art'), { ...opt, phase: ST.phase, air: 0.3 * k, out: (clock % 10000) / 10000, show: 0.6 * Math.sin(Math.PI * (clock % 10000) / 10000), act: breakAct(ST), at: still.matches || ST.status === 'paused' ? 3000 : clock }); }
     const txt = fmtClock(timeLeft(ST, S, now));
     if (txt !== lastDigits) {
       $('time').setAttribute('aria-label', txt);

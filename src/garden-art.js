@@ -8,11 +8,12 @@ const EDGE = 2, MOST = 10, SOIL = 7, GARDEN_ROWS = 42;
 export const gardenCols = days => days * PLOT + 2 * EDGE;
 
 // `days`: [{ n, golden, goal }], oldest first. `W`: how many squares wide; what is left over goes to both sides.
-export function drawGarden(cv, days, cell, W = gardenCols(days.length)) {
+// Gives back the picture in its small size, so the butterfly can be drawn over it again and again.
+export function drawGarden(cv, days, cell, W = gardenCols(days.length), when = 'day') {
   const H = GARDEN_ROWS, floor = H - SOIL, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d');
   const bar = (color, x, y, w, h) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-  paintSky(g, W, floor, 'focus');
-  hills(g, W, floor, 'focus');
+  paintSky(g, W, floor, when);
+  hills(g, W, floor, when);
   // A low fence behind the plants.
   for (let x = 1; x < W; x += 6) { bar('#6E5644', x, floor - 7, 2, 7); bar('#8C7059', x, floor - 7, 1, 7); }
   bar('#7B614D', 0, floor - 5, W, 1); bar('#7B614D', 0, floor - 2, W, 1);
@@ -21,7 +22,24 @@ export function drawGarden(cv, days, cell, W = gardenCols(days.length)) {
   days.forEach((d, i) => plant(g, Math.floor((W - days.length * PLOT) / 2) + i * PLOT, floor, d));
   for (const [x, y] of [[0, 0], [W - 1, 0], [0, H - 1], [W - 1, H - 1]]) g.clearRect(x, y, 1, 1);
   enlarge(cv, c, cell);
+  return c;
 }
+
+// The butterfly that comes on a day you reach your goal. It flies over the garden and rests on today's plant.
+const WINGS = { open: ['yo.oy', 'yobof', '.fbf.', '..b..'], shut: ['..y..', '..bo.', '..bf.', '..b..'] };
+const WING_C = { y: '#FFE08A', o: '#FFB23E', f: '#F2804A', b: '#3B2A22' };
+export function flutter(cv, base, cell, at, plantX, plantTop) {
+  const c = Object.assign(document.createElement('canvas'), { width: base.width, height: base.height }), g = c.getContext('2d');
+  g.drawImage(base, 0, 0);
+  // 12 seconds in the air, 5 on the plant. `at` 0 is resting.
+  const t = (at / 1000) % 17, air = t < 5 ? 0 : Math.min(1, (t - 5) / 2, (17 - t) / 2), s = (t - 5) * 0.52;
+  const x = plantX - 2 + air * ((base.width * 0.42) * Math.sin(s * 2) * (plantX > base.width / 2 ? -1 : 1) - (plantX - base.width / 2) * 0.5 * Math.sin(s)), y = plantTop - 3 + air * (6 + 4 * Math.sin(s * 5) - plantTop + 3);
+  const flap = air ? Math.floor(at / 130) % 2 : Math.floor(at / 900) % 2 && at;
+  (flap ? WINGS.shut : WINGS.open).forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') { g.fillStyle = WING_C[ch]; g.fillRect(Math.round(Math.min(base.width - 6, Math.max(1, x))) + i, Math.round(Math.max(1, y)) + j, 1, 1); } }));
+  enlarge(cv, c, cell);
+}
+// The top of a plant, in squares from the top of the picture.
+export const plantTop = n => GARDEN_ROWS - SOIL - (n ? 7 + Math.ceil(Math.min(n, MOST) / 2) * 5 : 4);
 
 function plant(g, x, floor, { n, golden, goal }) {
   const bar = (color, a, b, w, h) => { g.fillStyle = color; g.fillRect(a, b, w, h); }, mid = x + 6;

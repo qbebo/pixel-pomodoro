@@ -1,7 +1,8 @@
-import { getAll, phaseDuration, timeLeft, progress, blockRules, blockHit, allowRegex, isLocked, needsWait, PARTS, FRESH, normDomain, matchesSite, todayKey, streaks, milestones, openLooks, lookOf, LOOKS, canAddTime, canFlow, breakIdea, MORE, fmtBadge, ntfyBase, ALL_SITES } from './src/core.js';
+import { getAll, phaseDuration, timeLeft, progress, blockRules, blockHit, allowRegex, isLocked, needsWait, PARTS, FRESH, normDomain, matchesSite, todayKey, streaks, milestones, openLooks, lookOf, LOOKS, canAddTime, canFlow, breakAct, MORE, fmtBadge, ntfyBase, ALL_SITES } from './src/core.js';
 import { t, tList, langOf, wakeLines } from './src/i18n.js';
 import { LOOK_ART, CUP } from './src/sprites.js';
 import { iconFor } from './src/icon.js';
+import { noteIcon } from './src/notes.js';
 
 const BLOCKED = chrome.runtime.getURL('blocked.html');
 const APP = chrome.runtime.getURL('app.html');
@@ -17,7 +18,7 @@ let cache = null;
 // `wake` in storage is set when a break ends while you are away from the computer:
 // { since, n (chimes so far), pushes (phone alerts sent), quiet (you came back, or it gave up) }.
 let idleOverride = null;
-self.__ppTest = { idle: v => { idleOverride = v; }, leave: (s, ago) => onLeave(s, ago), remind: () => queue(remindCheck) }; // lets the automated tests pretend you are away
+self.__ppTest = { idle: v => { idleOverride = v; }, leave: (s, ago) => onLeave(s, ago), remind: () => queue(remindCheck), icon: noteIcon }; // lets the automated tests pretend you are away
 const awayNow = async () => (idleOverride || await chrome.idle.queryState(60)) !== 'active';
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -32,6 +33,9 @@ async function phone(s, title, message, priority = 4) {
 
 async function setState(state) { await chrome.storage.local.set({ state }); }
 
+// The next suggestion, for the kind of break that comes.
+const turn = (st, to) => ({ idea: (st.idea || 0) + (to === 'short' ? 1 : 0), treat: (st.treat || 0) + (to === 'long' ? 1 : 0) });
+
 function next(state, s, completed, now) {
   let { phase, cycle } = state;
   let to;
@@ -45,7 +49,39 @@ function next(state, s, completed, now) {
   }
   const auto = to === 'focus' ? s.autoFocus : s.autoBreak;
   const duration = phaseDuration(to, s);
-  return { ...state, extra: '', idea: (state.idea || 0) + (phase === 'focus' && !state.extra ? 1 : 0), sid: now, doneAt: phase === 'focus' && completed && !state.extra ? now : 0, phase: to, cycle, duration, remaining: 0, status: auto ? 'running' : 'idle', endAt: auto ? now + duration : 0, snoozed: to === 'focus' ? !!state.snoozed : false };
+  return { ...state, extra: '', ...turn(state, phase === 'focus' && !state.extra ? to : ''), sid: now, doneAt: phase === 'focus' && completed && !state.extra ? now : 0, phase: to, cycle, duration, remaining: 0, status: auto ? 'running' : 'idle', endAt: auto ? now + duration : 0, snoozed: to === 'focus' ? !!state.snoozed : false };
+}
+
+// The order of your last tasks, for the list under the work field.
+async function rememberTask(task) {
+  if (!task) return;
+  const { recent = [] } = await chrome.storage.local.get('recent');
+  await chrome.storage.local.set({ recent: [task, ...recent.filter(x => x !== task)].slice(0, 8) });
+}
+
+// Leaving a session early keeps its minutes as focus time, from the first full one. It is not a tomato.
+async function keepMinutes(st, s, now) {
+  const ms = (st.duration || phaseDuration('focus', s)) - timeLeft(st, s, now);
+  if (st.phase !== 'focus' || st.status === 'idle' || ms < 60000) return 0;
+  const { stats } = await getAll(), k = todayKey(), e = stats[k] || { n: 0, ms: 0 };
+  e.ms += ms; stats[k] = e;
+  await chrome.storage.local.set({ stats });
+  await rememberTask(st.task);
+  return ms;
+}
+
+// For a moment after Skip, Reset or End break you can go back to exactly where you were.
+const UNDO = 30000;
+async function undoLeave(st, now) {
+  const { undo: u } = await chrome.storage.session.get('undo');
+  if (!u || u.sid !== st.sid || now - u.at > UNDO) return false;
+  await chrome.storage.session.remove('undo');
+  if (u.ms) {
+    const { stats } = await getAll(), e = stats[u.day];
+    if (e) { e.ms = Math.max(0, e.ms - u.ms); if (!e.n && !e.ms) delete stats[u.day]; await chrome.storage.local.set({ stats }); }
+  }
+  await setState(u.state.status === 'running' ? { ...u.state, endAt: now + u.left } : u.state);
+  return true;
 }
 
 async function command(action, arg) {
@@ -58,6 +94,7 @@ async function command(action, arg) {
 
   if (action === 'back') action = st.status === 'idle' && st.phase === 'focus' ? 'start' : 'none';
   if (action === 'none') return true;
+  if (action === 'undo') return undoLeave(st, now);
   if (action === 'snooze') {
     if (st.snoozed || st.status !== 'idle' || st.phase !== 'focus') return false;
     const d = 5 * 60000;
@@ -75,7 +112,7 @@ async function command(action, arg) {
     n.remaining = Math.max(0, st.endAt - now); n.status = 'paused';
   } else if (action === 'reset') {
     if (locked || (needsWait(s, st, now) && arg !== 'waited')) return false;
-    n = { ...st, phase: st.extra || st.phase, extra: '', doneAt: 0, status: 'idle', endAt: 0, remaining: 0, duration: 0 };
+    n = { ...st, sid: now, phase: st.extra || st.phase, extra: '', doneAt: 0, status: 'idle', endAt: 0, remaining: 0, duration: 0 };
   } else if (action === 'more') {
     if (!canAddTime(s, st)) return false;
     n.duration += MORE;
@@ -90,13 +127,19 @@ async function command(action, arg) {
   } else if (action === 'phase') {
     if (st.status !== 'idle' || !['focus', 'short', 'long'].includes(arg)) return false;
     // Picking a break by hand brings the next suggestion too.
-    if (arg !== 'focus' && arg !== st.phase) n.idea = (st.idea || 0) + 1;
+    if (arg !== st.phase) Object.assign(n, turn(st, arg));
     n.phase = arg;
   } else if (action === 'task') {
     n.task = String(arg || '').replace(/\s+/g, ' ').trim().slice(0, 60);
     if (n.task === st.task) return true;
   } else return false;
 
+  if (['skip', 'reset'].includes(action) && st.status !== 'idle') {
+    const ms = await keepMinutes(st, s, now);
+    await setState(n);
+    await chrome.storage.session.set({ undo: { state: st, left: timeLeft(st, s, now), sid: n.sid, at: now, ms, day: todayKey(new Date(now)) } });
+    return { kept: ms };
+  }
   await setState(n);
   return true;
 }
@@ -130,6 +173,8 @@ async function finishPhase() {
     await chrome.storage.local.set({ stats, earned, ...(look ? { newLook: { look } } : {}) });
   }
 
+  if (st.phase === 'focus') await rememberTask(st.task);
+
   let n = next(st, s, true, now);
   // A break ended while you were away: wait for you instead of counting focus you are not doing,
   // and start the wake-up call.
@@ -145,7 +190,7 @@ async function finishPhase() {
 
 async function wakeUp(s) {
   const L = langOf(s);
-  chrome.notifications.create('pp-wake', { type: 'basic', iconUrl: 'icons/128.png', title: t('wT', L), message: pick(wakeLines(s, L)), priority: 2, requireInteraction: true });
+  note('pp-wake', 'clock', { title: t('wT', L), message: pick(wakeLines(s, L)), priority: 2, requireInteraction: true });
   if (s.sound) chime('wake', Math.max(0.4, s.volume));
   phone(s, t('wT', L), pick(wakeLines(s, L)), 5);
   openApp('back', true);
@@ -155,11 +200,11 @@ async function alertUser(ended, n, s, goalStreak, badges = []) {
   const L = langOf(s);
   // A new badge, and an idea for the break, are extra words in the note you already get. They never get their own.
   const badge = badges.length ? ' ' + t('nBadge', L, { b: t('mile_' + badges[badges.length - 1].id, L) }) : '';
-  const idea = n.phase !== 'focus' ? ' ' + breakIdea(n, tList('ideas', L)) : '';
+  const idea = n.phase !== 'focus' ? ' ' + tList('say_' + breakAct(n), L)[0] : '';
   const buttons = canFlow(n) ? [{ title: t('flowBtn', L) }] : [];
   const task = ended.phase === 'focus' && ended.task ? ended.task + ' · ' : '';
   if (goalStreak) {
-    if (s.notify) notify(t('nGoalT', L), task + t(goalStreak > 1 ? 'nGoalStreak' : 'nGoalB', L, { n: s.goal, d: goalStreak }) + badge + idea, buttons);
+    if (s.notify) notify('goal', t('nGoalT', L), task + t(goalStreak > 1 ? 'nGoalStreak' : 'nGoalB', L, { n: s.goal, d: goalStreak }) + badge + idea, buttons);
     if (s.sound) chime('goal', s.volume);
     return;
   }
@@ -169,13 +214,14 @@ async function alertUser(ended, n, s, goalStreak, badges = []) {
     const body = wasFocus
       ? (n.status === 'running' ? t('nFocusAuto', L, { m }) : t('nFocusB', L, { m }))
       : (n.status === 'running' ? t('nBreakAuto', L) : t('nBreakB', L));
-    notify(title, task + body + badge + idea, buttons);
+    notify(wasFocus ? 'done' : 'clock', title, task + body + badge + idea, buttons);
   }
   if (s.sound) chime(ended.phase === 'focus' ? 'focus' : 'break', s.volume);
 }
 
 // One timer notification at a time: a new one replaces the old one instead of piling up.
-const notify = (title, message, buttons = []) => chrome.notifications.create('pp-phase', { type: 'basic', iconUrl: 'icons/128.png', title, message, priority: 2, buttons });
+const note = async (id, kind, more) => chrome.notifications.create(id, { type: 'basic', iconUrl: await noteIcon(kind), ...more });
+const notify = (kind, title, message, buttons = []) => note('pp-phase', kind, { title, message, priority: 2, buttons });
 
 /* ---------- the hidden page: chime and the one-second beat ---------- */
 
@@ -252,7 +298,7 @@ async function onTick() {
     if (warnedFor === null) warnedFor = (await chrome.storage.session.get('warnedFor')).warnedFor || 0;
     if (warnedFor !== st.endAt) {
       warnedFor = st.endAt; chrome.storage.session.set({ warnedFor });
-      if (s.notify) chrome.notifications.create('pp-warn', { type: 'basic', iconUrl: 'icons/128.png', title: t('nWarnT', L), message: t('nWarnB', L), priority: 2 });
+      if (s.notify) note('pp-warn', 'tea', { title: t('nWarnT', L), message: t('nWarnB', L), priority: 2 });
       if (s.sound) chime('warn', s.volume);
       phone(s, t('nWarnT', L), t('nWarnB', L), 4);
     }
@@ -427,7 +473,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (ok && ['start', 'skip', 'back', 'snooze', 'flow'].includes(msg.action)) { chrome.notifications.clear('pp-phase'); chrome.notifications.clear('pp-warn'); }
     if (ok) await sync();
     return ok;
-  }).then(ok => reply({ ok }));
+  }).then(ok => reply({ ok: !!ok, kept: (ok && ok.kept) || 0 }));
   return true;
 });
 
@@ -465,8 +511,8 @@ async function askAway() {
   if (gone < AWAY_MIN) { await chrome.storage.local.remove('away'); return; }
   await chrome.storage.local.set({ away: { ...away, gone } });
   const { settings: s } = await getAll(), L = langOf(s);
-  if (s.notify) chrome.notifications.create('pp-away', {
-    type: 'basic', iconUrl: 'icons/128.png', silent: true, title: t('awT', L, { m: Math.round(gone / 60000) }), message: t('awB', L),
+  if (s.notify) note('pp-away', 'away', {
+    silent: true, title: t('awT', L, { m: Math.round(gone / 60000) }), message: t('awB', L),
     buttons: [{ title: t('awYes', L) }, { title: t('awNo', L) }]
   });
 }
@@ -499,7 +545,7 @@ async function remindCheck() {
     // More than 2 hours late, because the computer was off: skip today.
     if (now - at(0) < 2 * 3600000 && st.status === 'idle' && !(stats[today] && stats[today].n)) {
       const L = langOf(s);
-      chrome.notifications.create('pp-remind', { type: 'basic', iconUrl: 'icons/128.png', silent: true, title: t('appName', L), message: pick(tList('rmL', L)) });
+      await note('pp-remind', 'sprout', { silent: true, title: t('appName', L), message: pick(tList('rmL', L)) });
     }
   }
   chrome.alarms.create('remind', { when: at(0) > now ? at(0) : at(1) });
