@@ -7,7 +7,7 @@ import json, os, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP_DIRS = {'.impeccable', 'specs', '.git', 'docs', 'store', 'tools', 'tests', 'dist', '.github'}
-SKIP_FILES = {'README.md', 'INSTALL.txt', '.gitignore', '.gitattributes', 'LICENSE'}
+SKIP_FILES = {'README.md', 'CLAUDE.md', 'INSTALL.txt', '.gitignore', '.gitattributes', 'LICENSE'}
 
 version = json.load(open(os.path.join(ROOT, 'manifest.json'), encoding='utf-8'))['version']
 out = os.path.join(ROOT, 'dist', f'Pixel-Pomodoro-{version}.zip')
