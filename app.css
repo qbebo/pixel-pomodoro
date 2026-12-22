@@ -43,7 +43,7 @@ body.full #expand{display:none}
 .notice .ic .i{width:14px;height:14px}
 
 /* ===== timer ===== */
-#vTimer{gap:9px;padding-top:10px;padding-bottom:12px}
+#vTimer{gap:9px;padding-top:10px;padding-bottom:7px}
 body:not(.full) #vTimer .primary{height:48px}
 body:not(.full) #vTimer .ctl{width:44px;height:44px}
 .stage{min-height:144px}
@@ -333,10 +333,23 @@ details.server .hint{color:var(--dim);margin-top:4px}
 
 /* +5 minutes, next to the state of the timer */
 .label .chip{height:24px;padding-inline:9px;font-size:12px;border-radius:8px;margin-inline-start:4px}
-.idea{text-align:center;color:var(--muted);font-size:13.5px;font-weight:500;line-height:1.35;margin-top:-5px;animation:fadeIn .24s ease-out}
-/* the breathing word sits in the cup, whose middle is a little left of the picture's */
-.breath{position:absolute;left:calc(50% - var(--cell,6px));top:calc(50% + var(--cell,6px)*.5);transform:translate(-50%,-50%);opacity:0;white-space:nowrap;pointer-events:none;color:var(--text);font-size:clamp(12px,calc(var(--cell,6px)*1.5),24px);font-weight:500}
-body.full .idea{font-size:17px;margin-top:0}
+/* under the tomato on a break: the breathing guide, then what to do. Both share one place, so nothing moves. */
+.rest{display:grid;place-items:center;min-height:26px;margin:-4px 0;text-align:center}
+.guide,.then{grid-area:1/1;display:flex;align-items:center;justify-content:center;gap:10px;transition:opacity .6s}
+.rest:not(.guiding) .guide,.rest.guiding .then{opacity:0;pointer-events:none}
+.guide b{font-family:var(--display);font-size:16px;font-weight:600;line-height:1.3;color:var(--text)}
+.pips{display:flex;gap:4px}
+.pips i{width:8px;height:8px;background:rgba(255,238,224,.12);transition:background-color .3s}
+.pips i.on{background:var(--acc)}
+.then p{text-wrap:balance;color:var(--text);font-size:13.5px;font-weight:500;line-height:1.35}
+.then .chip{height:24px;padding-inline:9px;font-size:12px;border-radius:8px;white-space:nowrap}
+body.full .rest{min-height:84px;margin:0;align-content:start}
+body.full .guide,body.full .then{flex-direction:column;gap:12px}
+body.full .guide b{font-size:30px;line-height:1.2}
+body.full .pips{gap:6px}
+body.full .pips i{width:12px;height:12px}
+body.full .then p{font-size:20px}
+body.full .then .chip{height:30px;padding-inline:12px;font-size:13px}
 
 /* milestones and looks */
 .weekline{color:var(--dim);font-size:12.5px;margin-top:12px}
@@ -415,7 +428,7 @@ body.full .panel .seg{width:330px;flex:none}
   body.full #vTimer .controls{grid-area:controls}
   body.full #vTimer .note{grid-area:note;margin:0}
   body.full #vTimer .foot{grid-area:foot}
-  body.full #vTimer .idea{grid-area:quote;align-self:start;justify-self:center}
+  body.full #vTimer .rest{grid-area:quote;align-self:start}
   body.full #vTimer .quote{grid-area:quote;align-self:center;margin:0 auto}
 }
 /* The come-back screen fits on one screen the same way: words and buttons left, tomato right. */

@@ -230,13 +230,14 @@ export function streaks(stats, now = new Date()) {
 export const goldenCount = stats => Object.values(stats).filter(e => e.golden).length;
 
 // What to do on a break: stretch, walk or drink water, a different one each time.
-// A slow breath on a break: 4 seconds in, 6 out. `b` goes from 0 (empty) to 1 (full), `show` fades the word.
-// The words stop after a minute, so the break isn't spent looking at the screen.
+// Breathing on a break: 4 seconds in, 6 out, for a minute (less on very short breaks). Then the tomato keeps
+// a smaller, quieter breath of its own, so the rest of the break isn't spent looking at the screen.
+export const BREATH_IN = 4, BREATH_OUT = 6;
+export const breathTime = duration => Math.max(1, Math.floor(Math.min(60000, duration * 0.4) / 10000)) * 10000;
 export function breath(gone, duration) {
-  const at = Math.max(0, gone) % 10000, inn = at < 4000, t = inn ? at : at - 4000, len = inn ? 4000 : 6000;
-  const wave = (1 - Math.cos(Math.PI * t / len)) / 2;
-  const words = gone >= 0 && gone < Math.min(60000, duration * 0.4);
-  return { inn, b: inn ? wave : 1 - wave, show: words ? Math.min(1, t / 600, (len - t) / 600) : 0 };
+  const at = Math.max(0, gone) % 10000, inn = at < BREATH_IN * 1000, t = inn ? at : at - BREATH_IN * 1000, len = (inn ? BREATH_IN : BREATH_OUT) * 1000;
+  const wave = (1 - Math.cos(Math.PI * t / len)) / 2, air = inn ? wave : 1 - wave, guide = gone >= 0 && gone < breathTime(duration);
+  return { guide, inn, air: guide ? air : air * 0.3, second: Math.floor(t / 1000) + 1, of: len / 1000, show: Math.min(1, t / 400, (len - t) / 400) };
 }
 
 export const breakIdea = (st, list) => list[(st.idea || 0) % list.length];

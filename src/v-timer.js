@@ -1,8 +1,9 @@
 // The Timer tab: the pixel tomato, the clock, the controls and today's goal.
-import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy, PARTS, canAddTime, canFlow, breakIdea, breath, lookOf, weekStart, weekSum } from './core.js';
+import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy, PARTS, canAddTime, canFlow, breakIdea, breath, breathTime, lookOf, weekStart, weekSum } from './core.js';
 import { t, tList, fmtSpent, fmtPomos } from './i18n.js';
-import { LOOK_ART, CUP, FLAME, drawArt, drawDigits, drawSprite, prep } from './sprites.js';
+import { LOOK_ART, FLAME, drawArt, drawDigits, drawSprite, prep } from './sprites.js';
 import { still, squares } from './motion.js';
+import { drawBreath } from './breathe.js';
 import { pickQuote, isArabic } from './quotes.js';
 
 let C, notice = null, flowTimer, flowClosed = 0, lastDigits = '', lastPhase = null, wasRunning = false, quote = null, here = '', lastArt = '';
@@ -17,6 +18,8 @@ export function init(ctx) {
   $('reset').onclick = async () => { if (await ctx.wait()) send('reset', 'waited'); };
   $('skip').onclick = async () => { if (await ctx.wait()) send('skip', 'waited'); };
   $('more').onclick = () => send('more');
+  // Another minute of breathing, whenever you want one.
+  $('again').onclick = () => { roundAt = restGone(); draw(); };
   $('noticeX').onclick = () => { if (notice) notice.close(); };
   $('phases').onclick = e => { const b = e.target.closest('[data-p]'); if (b && !b.disabled) send('phase', b.dataset.p); };
   $('toGarden').onclick = () => ctx.go('garden');
@@ -56,13 +59,12 @@ function fit() {
   digit = wide.matches ? innerHeight < 560 ? 8 : innerHeight < 680 ? 10 : 12 : innerHeight > 1040 ? 10 : 8;
   if (wide.matches) {
     const notice = $('notice').hidden ? 0 : $('notice').offsetHeight + 14;
-    cell = size(innerHeight - top - notice - Math.max($('quote').offsetHeight, $('foot').offsetHeight) - 60, 17);
+    cell = size(innerHeight - top - notice - Math.max($('quote').offsetHeight, $('rest').offsetHeight, $('foot').offsetHeight) - 60, 17);
   } else {
     // One column: what everything else needs, measured without the tomato.
     const gap = parseFloat(getComputedStyle(view).rowGap) || 0, rest = [...view.children].filter(e => !e.hidden && e.id !== 'stage');
     cell = size(innerHeight - top - 48 - rest.reduce((a, e) => a + e.offsetHeight + gap, 0), 18);
   }
-  $('stage').style.setProperty('--cell', cell + 'px');
   lastArt = lastDigits = '';
 }
 
@@ -138,10 +140,13 @@ export function paint(ctx) {
 
   const isFocus = ST.phase === 'focus';
   $('more').hidden = !canAddTime(S, ST);
-  // On a break the suggestion is the caption of the cup, where the quote is during focus.
-  $('idea').hidden = isFocus;
+  // On a break the lines under the tomato say how to rest, where the quote is during focus.
+  $('rest').hidden = isFocus;
+  if (isFocus || idle) roundAt = 0;
+  const i = breakIdea(ST, tList('ideas', L));
+  $('idea').textContent = idle && breathTime(phaseDuration(ST.phase, S)) === 60000 ? t('breakPlan', L, { i: L === 'en' ? i[0].toLowerCase() + i.slice(1) : i }) : i;
+  $('task').placeholder = t(isFocus ? 'taskPh' : 'taskNextPh', L);
   $('quote').hidden = !ctx.full || !isFocus;
-  $('idea').textContent = breakIdea(ST, tList('ideas', L));
   $('label').textContent = ST.status === 'paused' ? t('paused', L) : running ? t(isFocus ? 'focusing' : 'onBreak', L) : t(isFocus ? 'readyFocus' : 'readyBreak', L);
   $('led').className = 'led' + (running ? ' on' : '');
 
@@ -203,15 +208,10 @@ function draw() {
       const dur = ST.duration || phaseDuration(ST.phase, S), p = progress(ST, S, now);
       // While running, the newest pixels pop in and the next one glows, so draw every frame.
       // Otherwise the picture doesn't change: draw it once, not 60 times a second.
-      // On a running break the steam, the glow and a word breathe together.
-      const air = ST.status === 'running' && ST.phase !== 'focus' ? breath(dur - timeLeft(ST, S, now), dur) : null, word = $('breath');
-      if (air && air.show) { const w = t(air.inn ? 'breathIn' : 'breathOut', L); if (word.textContent !== w) word.textContent = w; }
-      word.style.opacity = air ? air.show : 0;
-      const b = !air ? null : still.matches ? 0.5 : air.b;
-      $('stage').style.setProperty('--b', b === null ? 0 : b.toFixed(3));
       const key = ST.phase + ST.status + p.toFixed(4) + cell;
-      if ((ST.status === 'running' && !still.matches) || key !== lastArt) {
-        drawArt($('art'), ST.phase === 'focus' ? LOOK_ART[lookOf(S, C.STATS, C.EARNED)] : CUP, p, dur, { cell, breath: b, now: still.matches ? 0 : performance.now() });
+      if (ST.phase !== 'focus') drawRest(dur, p);
+      else if ((ST.status === 'running' && !still.matches) || key !== lastArt) {
+        drawArt($('art'), LOOK_ART[lookOf(S, C.STATS, C.EARNED)], p, dur, { cell, now: still.matches ? 0 : performance.now() });
         $('stage').style.setProperty('--p', p.toFixed(3));
         lastArt = key;
       }
@@ -223,6 +223,29 @@ function draw() {
       }
     }
   }
+}
+
+// The break: a minute of breathing with the tomato, then what to do away from the screen.
+let roundAt = 0;
+const restGone = () => { const d = C.ST.duration || phaseDuration(C.ST.phase, C.S); return d - timeLeft(C.ST, C.S); };
+function drawRest(dur, p) {
+  const { $, ST, L } = C, idle = ST.status === 'idle', gone = restGone() - roundAt;
+  const a = breath(gone, roundAt ? 150000 : dur), guide = !idle && a.guide;
+  $('rest').classList.toggle('guiding', guide);
+  $('then').inert = guide;
+  $('again').hidden = idle || dur - restGone() < 20000;
+  if (guide) {
+    const word = t(a.inn ? 'breathIn' : 'breathOut', L);
+    if ($('breath').textContent !== word) $('breath').textContent = word;
+    $('breath').style.opacity = a.show;
+    squares($('pips'), a.of, i => i < a.second ? 'on' : '');
+  }
+  const air = idle ? 0.25 : still.matches ? 0.6 : a.air;
+  const key = ST.phase + ST.status + p.toFixed(3) + cell + air.toFixed(3);
+  if (key === lastArt) return;
+  lastArt = key;
+  drawBreath($('art'), 24 * cell, air, p, guide && !a.inn && !still.matches ? a.show : 0);
+  $('stage').style.setProperty('--p', p.toFixed(3));
 }
 
 // The tab title counts down too, so you can see it from other tabs. A timer keeps it

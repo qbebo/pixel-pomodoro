@@ -88,15 +88,32 @@ check('turned off, it never asks', !(await x.get('away')));
 // breathing
 await x.run('short', { mins: 5, gone: 0 });
 await app.bringToFront(); // a tab in the background isn't drawn
-const words = new Set(), glow = new Set();
-for (let i = 0; i < 16; i++) { await wait(500); const r = await app.evaluate(() => [document.getElementById('breath').style.opacity > 0.9 && document.getElementById('breath').textContent, document.getElementById('stage').style.getPropertyValue('--b')]); if (r[0]) words.add(r[0]); glow.add(r[1]); }
-eq('a running break breathes in and out', [...words], ['Breathe in', 'Breathe out']);
-check('and the picture moves with it', glow.size > 8, [...glow]);
+const look = () => app.evaluate(() => {
+  const cv = document.getElementById('art'), g = cv.getContext('2d'), w = cv.width, mid = Math.floor(w * 0.6), d = g.getImageData(0, mid, w, 1).data, ring = Math.ceil(w / 36) + 1;
+  let wide = 0; for (let i = ring; i < w - ring; i++) if (d[i * 4 + 3] > 128) wide++;
+  return { word: document.getElementById('breath').textContent, on: document.getElementById('rest').classList.contains('guiding'), pips: document.getElementById('pips').children.length, lit: document.querySelectorAll('#pips .on').length, wide: wide / w };
+});
+const seen = [];
+for (let i = 0; i < 18; i++) { seen.push(await look()); await wait(500); }
+const inn = seen.filter(r => r.word === 'Breathe in'), out = seen.filter(r => r.word === 'Breathe out');
+check('a running break guides you in and out', seen.every(r => r.on) && inn.length > 4 && out.length > 6, seen.map(r => r.word));
+check('4 squares in, 6 out, one a second', inn.every(r => r.pips === 4) && out.every(r => r.pips === 6) && inn.at(-1).lit > inn[0].lit, seen.map(r => [r.lit, r.pips]));
+const widths = seen.map(r => r.wide);
+check('the tomato fills up and empties', Math.max(...widths) - Math.min(...widths) > 0.15 && inn.at(-1).wide > inn[0].wide && out.at(-1).wide < out[0].wide, widths);
+await x.run('short', { mins: 5, gone: 2 }); await wait(700);
+check('after a minute it says what to do instead', !(await look()).on && await app.isVisible('#again'));
+const rest = []; for (let i = 0; i < 10; i++) { rest.push((await look()).wide); await wait(500); }
+check('and the tomato breathes much less', Math.max(...rest) - Math.min(...rest) < 0.12, rest);
+await app.click('#again'); await wait(200);
+const again = await look();
+check('Breathe again starts another minute', again.on && again.word === 'Breathe in' && again.lit === 1, again);
 await x.run('focus', { gone: 5 });
-eq('never during focus', await app.evaluate(() => [document.getElementById('breath').style.opacity, document.getElementById('stage').style.getPropertyValue('--b')]), ['0', '0']);
+check('never during focus', await app.isHidden('#rest'));
 check('no emoji in the suggestion', !/\p{Extended_Pictographic}/u.test(ideas.join('')));
 const small = await x.app('timer', true); await x.run('short', { mins: 5, gone: 1 });
-eq('the popup shows a break without scrolling', await small.evaluate(() => { const v = document.getElementById('views'); return Math.max(0, v.scrollHeight - v.clientHeight); }), 0);
+const tall = () => small.evaluate(() => { const v = document.getElementById('views'); return Math.max(0, v.scrollHeight - v.clientHeight); });
+const heights = [await tall()]; await x.run('short', { mins: 5, gone: 3 }); heights.push(await tall());
+eq('the popup shows a break without scrolling', heights, [0, 0]);
 await small.close();
 
 // the suggestion when breaks are only picked, and where it sits
@@ -108,8 +125,8 @@ for (const lang of ['en', 'ar']) {
   await x.setS({ lang });
   for (const [w, h] of [[1366, 641], [1093, 512], [1920, 950], [1920, 1200]]) {
     await app.setViewportSize({ width: w, height: h }); await wait(250);
-    const r = await app.evaluate(() => { const b = id => document.getElementById(id).getBoundingClientRect(); return { cup: b('art').toJSON(), idea: b('idea').toJSON(), quote: document.getElementById('quote').hidden, over: document.documentElement.scrollHeight - innerHeight }; });
-    check(`${lang} ${w}x${h}: it is under the cup, with no scrolling`, r.idea.top >= r.cup.bottom - 1 && Math.abs(r.idea.left + r.idea.width / 2 - r.cup.left - r.cup.width / 2) < 3 && r.quote && r.over <= 0, r);
+    const r = await app.evaluate(() => { const b = id => document.getElementById(id).getBoundingClientRect(); return { cup: b('art').toJSON(), idea: b('rest').toJSON(), quote: document.getElementById('quote').hidden, over: document.documentElement.scrollHeight - innerHeight }; });
+    check(`${lang} ${w}x${h}: it is under the tomato, with no scrolling`, r.idea.top >= r.cup.bottom - 1 && Math.abs(r.idea.left + r.idea.width / 2 - r.cup.left - r.cup.width / 2) < 3 && r.quote && r.over <= 0, r);
   }
 }
 eq('no page errors', x.errors, []);

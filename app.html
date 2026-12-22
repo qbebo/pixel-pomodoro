@@ -33,8 +33,11 @@
 
       <div class="notice" id="notice" role="status" hidden><p id="noticeT"></p><span class="acts" id="noticeActs"></span><button class="ic" id="noticeX" data-i18n-title="close"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 
-      <div class="stage" id="stage"><canvas id="art" aria-hidden="true"></canvas><span class="breath" id="breath" aria-hidden="true"></span></div>
-      <p class="idea" id="idea" hidden></p>
+      <div class="stage" id="stage"><canvas id="art" aria-hidden="true"></canvas></div>
+      <div class="rest" id="rest" hidden>
+        <div class="guide" id="guide" aria-hidden="true"><b id="breath"></b><span class="pips" id="pips"></span></div>
+        <div class="then" id="then"><p id="idea"></p><button class="chip add" id="again" data-i18n="breathAgain"></button></div>
+      </div>
 
       <div class="clock">
         <canvas id="time" role="timer" aria-live="off" aria-label="25:00"></canvas>
