@@ -1,9 +1,9 @@
 // The Timer tab: the pixel tomato, the clock, the controls and today's goal.
-import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy, PARTS, canAddTime, canFlow, breakIdea, breath, restPic, lookOf, weekStart, weekSum } from './core.js';
+import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy, PARTS, canAddTime, canFlow, breakIdea, breath, lookOf, weekStart, weekSum } from './core.js';
 import { t, tList, fmtSpent, fmtPomos } from './i18n.js';
 import { LOOK_ART, FLAME, drawArt, drawDigits, drawSprite, prep } from './sprites.js';
 import { still, squares } from './motion.js';
-import { drawBreath } from './breathe.js';
+import { drawBreak, COLS, MIN_ROWS, MAX_ROWS } from './breathe.js';
 import { pickQuote, isArabic } from './quotes.js';
 
 let C, notice = null, flowTimer, flowClosed = 0, lastDigits = '', lastPhase = null, wasRunning = false, quote = null, here = '', lastArt = '';
@@ -50,14 +50,15 @@ export function init(ctx) {
 
 // On the full page the tomato and the digits take the room that is left, so nothing needs scrolling.
 const wide = matchMedia('(min-width:900px) and (max-height:1040px)');
-let cell = 6, digit = 5;
+let cell = 6, digit = 5, rows = MIN_ROWS;
 function fit() {
-  if (!C.full) return;
+  if (!C.full) { if (C.ST.phase === 'focus') cell = 6; else fitBreak(); return; }
   const { $ } = C, view = $('vTimer'), top = document.querySelector('.top').offsetHeight;
   document.body.style.setProperty('--top', top + 'px');
   const size = (room, max) => Math.max(5, Math.min(max, Math.floor(room / 24)));
   digit = wide.matches ? innerHeight < 560 ? 8 : innerHeight < 680 ? 10 : 12 : innerHeight > 1040 ? 10 : 8;
-  if (wide.matches) {
+  if (C.ST.phase !== 'focus') fitBreak();
+  else if (wide.matches) {
     const notice = $('notice').hidden ? 0 : $('notice').offsetHeight + 14;
     cell = size(innerHeight - top - notice - Math.max($('quote').offsetHeight, $('rest').offsetHeight, $('foot').offsetHeight) - 60, 17);
   } else {
@@ -66,6 +67,21 @@ function fit() {
     cell = size(innerHeight - top - 48 - rest.reduce((a, e) => a + e.offsetHeight + gap, 0), 18);
   }
   lastArt = lastDigits = '';
+}
+
+// The break window is as wide as its column and takes the height that is left.
+function fitBreak() {
+  const { $ } = C, view = $('vTimer'), others = [...view.children].filter(e => !e.hidden && e.id !== 'stage' && e.offsetHeight);
+  const css = getComputedStyle(view), pad = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom), gap = parseFloat(css.rowGap) || 0;
+  const all = C.full ? innerHeight - document.querySelector('.top').offsetHeight : $('views').clientHeight;
+  const beside = C.full && wide.matches; // the controls are next to the window, not above and below it
+  const used = beside ? ($('notice').hidden ? 0 : $('notice').offsetHeight + gap) + Math.max($('rest').offsetHeight, $('foot').offsetHeight) + gap
+    : others.reduce((a, e) => a + e.offsetHeight + gap, 0);
+  const room = all - pad - used - 2;
+  // Whole screen pixels, so what is lost in width can still be used for height.
+  const dpr = devicePixelRatio || 1;
+  cell = Math.max(3, Math.floor(Math.min($('stage').clientWidth / COLS, room / MIN_ROWS) * dpr) / dpr);
+  rows = Math.max(MIN_ROWS, Math.min(MAX_ROWS, Math.floor(room / cell)));
 }
 
 // One short note at a time at the top of the Timer tab, and never while you are focusing.
@@ -138,14 +154,21 @@ export function paint(ctx) {
   $('skip').disabled = locked;
   $('strict').hidden = !locked;
 
+  // A break is for resting: the work field and the goal step aside, and the buttons are quiet.
   const isFocus = ST.phase === 'focus';
+  $('vTimer').classList.toggle('break', !isFocus);
+  $('vTimer').classList.toggle('resting', !isFocus && !idle);
+  $('skipT').hidden = isFocus;
+  $('skipT').textContent = t(idle ? 'skipBreak' : 'endBreak', L);
+  $('skip').title = $('skip').ariaLabel = isFocus ? t('skip', L) : $('skipT').textContent;
   $('more').hidden = !canAddTime(S, ST);
-  // On a break the lines under the tomato say how to rest, where the quote is during focus.
+  // On a break the lines under the window say how to rest, where the quote is during focus.
   $('rest').hidden = isFocus;
   if (isFocus || idle || roundAt > restGone() + 1000) roundAt = 0; // a new break starts from its own first breath
+  $('again').hidden = idle; // before the window is measured, because it takes room
   const i = breakIdea(ST, tList('ideas', L));
   $('idea').textContent = idle ? t('breakPlan', L, { i: L === 'en' ? i[0].toLowerCase() + i.slice(1) : i }) : i;
-  $('task').placeholder = t(isFocus ? 'taskPh' : 'taskNextPh', L);
+  $('task').placeholder = t('taskPh', L);
   $('quote').hidden = !ctx.full || !isFocus;
   $('label').textContent = ST.status === 'paused' ? t('paused', L) : running ? t(isFocus ? 'focusing' : 'onBreak', L) : t(isFocus ? 'readyFocus' : 'readyBreak', L);
   $('led').className = 'led' + (running ? ' on' : '');
@@ -225,7 +248,7 @@ function draw() {
   }
 }
 
-// The break: a minute of breathing with the tomato, then what to do away from the screen.
+// The break: a minute of breathing with the sun in the window, then what to do away from the screen.
 let roundAt = 0;
 const restGone = () => { const d = C.ST.duration || phaseDuration(C.ST.phase, C.S); return d - timeLeft(C.ST, C.S); };
 function drawRest(dur, p) {
@@ -233,7 +256,8 @@ function drawRest(dur, p) {
   const a = breath(gone, roundAt ? 150000 : dur), guide = !idle && a.guide;
   $('rest').classList.toggle('guiding', guide);
   $('then').inert = guide;
-  $('again').hidden = idle || dur - restGone() < 20000;
+  // Too late for another minute: it fades from view, but keeps its place so the window doesn't jump.
+  $('again').style.visibility = dur - restGone() < 20000 ? 'hidden' : '';
   if (guide) {
     const word = t(a.inn ? 'breathIn' : 'breathOut', L);
     if ($('breath').textContent !== word) $('breath').textContent = word;
@@ -241,11 +265,12 @@ function drawRest(dur, p) {
     squares($('pips'), a.of, i => i < a.second ? 'on' : '');
   }
   const air = idle ? 0.3 : still.matches ? 0.6 : a.air;
-  const pic = restPic(ST), key = pic + ST.phase + ST.status + p.toFixed(3) + cell + air.toFixed(3);
+  const look = lookOf(C.S, C.STATS, C.EARNED), key = [ST.phase, ST.status, look, p.toFixed(3), cell, rows, air.toFixed(3)].join();
   if (key === lastArt) return;
   lastArt = key;
   // With reduced motion, and before a break starts, the picture holds still.
-  drawBreath($('art'), 24 * cell, pic, idle || still.matches ? { air, gone: p, out: 0.5, show: pic === 'cup' ? 0.5 : 0 } : { air, gone: p, out: a.out, show: a.inn ? 0 : guide ? a.show : pic === 'cup' ? a.show * 0.5 : 0 });
+  const hold = idle || still.matches;
+  drawBreak($('art'), { cell, rows, phase: ST.phase, art: LOOK_ART[look], air, gone: p, out: hold ? 0.5 : a.out, show: hold ? 0.5 : a.inn ? 0 : guide ? a.show : a.show * 0.5 });
   $('stage').style.setProperty('--p', p.toFixed(3));
 }
 

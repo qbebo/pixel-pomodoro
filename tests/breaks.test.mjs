@@ -10,6 +10,7 @@ const app = await x.app();
 // breaks without scrolling
 await x.run('short', { mins: 5, gone: 1, sid: 1000 });
 let p = await x.visit('https://www.youtube.com/shorts/abc');
+await p.waitForURL(/blocked\.html/, { timeout: 8000 }).catch(() => {}); // a busy computer needs a moment
 check('Shorts stay closed on a break', blocked(p));
 check('the block page speaks about the break', (await p.textContent('#tag')).includes('on breaks too') && await p.isHidden('#allowBtn'));
 check('TikTok stays closed on a break when you block it', blocked(await x.visit('https://www.tiktok.com/')));
@@ -88,36 +89,44 @@ check('turned off, it never asks', !(await x.get('away')));
 // breathing
 await x.run('short', { mins: 5, gone: 0, idea: 1 });
 await app.bringToFront(); // a tab in the background isn't drawn
+// How much of the window the sun takes, and how high the tea stands, read from the middle of each square.
 const look = () => app.evaluate(() => {
-  const cv = document.getElementById('art'), g = cv.getContext('2d'), w = cv.width, mid = Math.floor(w * 0.6), d = g.getImageData(0, mid, w, 1).data, ring = Math.ceil(w / 36) + 1;
-  let wide = 0; for (let i = ring; i < w - ring; i++) if (d[i * 4 + 3] > 128) wide++;
-  return { word: document.getElementById('breath').textContent, on: document.getElementById('rest').classList.contains('guiding'), pips: document.getElementById('pips').children.length, lit: document.querySelectorAll('#pips .on').length, wide: wide / w };
+  const cv = document.getElementById('art'), g = cv.getContext('2d'), k = cv.width / 58, rows = cv.height / k, d = g.getImageData(0, 0, cv.width, cv.height).data;
+  const at = (x, y) => { const i = (Math.floor((y + 0.5) * k) * cv.width + Math.floor((x + 0.5) * k)) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+  let sun = 0, tea = 0;
+  for (let y = 1; y < rows - 5; y++) for (let x = 26; x < 57; x++) { const [r, gr, b] = at(x, y); if (r > 245 && gr > 200 && b > 130) sun++; }
+  for (let y = 11; y <= 19; y++) { const [r, , b] = at(41, rows - 26 + y); if (r > 190 && b < 110) tea++; }
+  return { word: document.getElementById('breath').textContent, on: document.getElementById('rest').classList.contains('guiding'), pips: document.getElementById('pips').children.length, lit: document.querySelectorAll('#pips .on').length, sun, tea };
 });
 const seen = [];
 for (let i = 0; i < 18; i++) { seen.push(await look()); await wait(500); }
+// Only the first breath: on a slow computer the last looks can already be in the next one.
+const nextIn = seen.findIndex((r, i) => i && r.word === 'Breathe in' && seen[i - 1].word === 'Breathe out');
+if (nextIn > 0) seen.length = nextIn;
 const inn = seen.filter(r => r.word === 'Breathe in'), out = seen.filter(r => r.word === 'Breathe out');
 check('a running break guides you in and out', seen.every(r => r.on) && inn.length > 4 && out.length > 6, seen.map(r => r.word));
 check('4 squares in, 6 out, one a second', inn.every(r => r.pips === 4) && out.every(r => r.pips === 6) && inn.at(-1).lit > inn[0].lit, seen.map(r => [r.lit, r.pips]));
-const widths = seen.map(r => r.wide);
-check('the tomato fills up and empties', Math.max(...widths) - Math.min(...widths) > 0.15 && inn.at(-1).wide > inn[0].wide && out.at(-1).wide < out[0].wide, widths);
+const suns = seen.map(r => r.sun);
+check('the sun grows as you breathe in and shrinks as you breathe out', Math.max(...suns) > 2 * Math.min(...suns) && inn.at(-1).sun > inn[0].sun && out.at(-1).sun < out[0].sun, suns);
 await x.run('short', { mins: 5, gone: 2, idea: 1 }); await wait(700);
-check('after a minute it says what to do instead', !(await look()).on && await app.isVisible('#again'));
-const rest = []; for (let i = 0; i < 10; i++) { rest.push((await look()).wide); await wait(500); }
-check('and the tomato breathes much less', Math.max(...rest) - Math.min(...rest) < 0.12, rest);
+const early = await look();
+check('after a minute it says what to do instead', !early.on && await app.isVisible('#again'));
+const rest = []; for (let i = 0; i < 10; i++) { rest.push((await look()).sun); await wait(500); }
+check('and the sun moves much less', Math.max(...rest) - Math.min(...rest) < 0.5 * (Math.max(...suns) - Math.min(...suns)), rest);
 await app.click('#again'); await wait(200);
 const again = await look();
 check('Breathe again starts another minute', again.on && again.word === 'Breathe in' && again.lit === 1, again);
-// the other picture: the glass of tea
-await x.run('short', { mins: 5, gone: 0, idea: 0 });
-const glass = () => app.evaluate(() => {
-  const cv = document.getElementById('art'), g = cv.getContext('2d'), k = cv.width / 32, at = (x, y) => g.getImageData(Math.floor((x + 4.5) * k), Math.floor((y + 3.5) * k), 1, 1).data;
-  let tea = 0; for (let y = 11; y <= 19; y++) { const [r, , b, a] = at(9, y); if (a > 128 && r - b > 80) tea++; }
-  return { word: document.getElementById('breath').textContent, tea, steam: at(12, 4)[3] > 40 };
-});
-const sips = []; for (let i = 0; i < 18; i++) { sips.push(await glass()); await wait(500); }
-const sIn = sips.filter(r => r.word === 'Breathe in'), sOut = sips.filter(r => r.word === 'Breathe out');
-check('the glass fills as you breathe in and empties as you breathe out', sIn.at(-1).tea - sIn[0].tea >= 4 && sOut[0].tea - sOut.at(-1).tea >= 3, sips);
-check('and the steam goes up only on the way out', sOut.some(r => r.steam) && !sIn.some(r => r.steam), sips);
+await x.run('short', { mins: 5, gone: 4.8, idea: 1 }); await wait(300);
+check('the tea fills as the break passes', (await look()).tea - early.tea >= 3, [early.tea, (await look()).tea]);
+check('no more breathing offer in the last seconds', await app.isHidden('#again'));
+
+// a break leaves the work behind
+const parts = async () => [await app.isVisible('#taskBox'), await app.isVisible('#toGarden'), await app.isVisible('#skipT')];
+eq('the work field and the goal step aside on a break', await parts(), [false, false, true]);
+eq('the button says what it does', (await app.textContent('#skipT')), 'End break');
+await app.click('#skip'); await wait(400);
+eq('End break ends it', [(await st()).phase, (await st()).status], ['focus', 'idle']);
+eq('and they are back for focus', await parts(), [true, true, false]);
 await x.run('focus', { gone: 5 });
 check('never during focus', await app.isHidden('#rest'));
 check('no emoji in the suggestion', !/\p{Extended_Pictographic}/u.test(ideas.join('')));
@@ -132,12 +141,13 @@ await x.stop();
 const picked = [];
 for (const b of ['short', 'long', 'short']) { await app.click(`#phases [data-p=${b}]`); await wait(300); picked.push(await app.textContent('#idea')); }
 eq('picking a break brings another suggestion each time', new Set(picked).size, 3);
+await app.bringToFront();
 for (const lang of ['en', 'ar']) {
   await x.setS({ lang });
   for (const [w, h] of [[1366, 641], [1093, 512], [1920, 950], [1920, 1200]]) {
     await app.setViewportSize({ width: w, height: h }); await wait(250);
     const r = await app.evaluate(() => { const b = id => document.getElementById(id).getBoundingClientRect(); return { cup: b('art').toJSON(), idea: b('rest').toJSON(), quote: document.getElementById('quote').hidden, over: document.documentElement.scrollHeight - innerHeight }; });
-    check(`${lang} ${w}x${h}: it is under the tomato, with no scrolling`, r.idea.top >= r.cup.bottom - 1 && Math.abs(r.idea.left + r.idea.width / 2 - r.cup.left - r.cup.width / 2) < 3 && r.quote && r.over <= 0, r);
+    check(`${lang} ${w}x${h}: it is under the window, with no scrolling`, r.idea.top >= r.cup.bottom - 1 && Math.abs(r.idea.left + r.idea.width / 2 - r.cup.left - r.cup.width / 2) < 3 && r.quote && r.over <= 0, r);
   }
 }
 eq('no page errors', x.errors, []);

@@ -28,9 +28,11 @@ export async function launch({ settings, lang = 'en', stats } = {}) {
   const id = sw.url().split('/')[2];
   const errors = [];
   ctx.on('page', p => p.on('pageerror', e => errors.push(p.url() + ' ' + e.message)));
-  await wait(700); // the first install opens the welcome page and saves its settings
   const bg = (fn, arg) => sw.evaluate(fn, arg);
   const get = async k => (await bg(k => chrome.storage.local.get(k), k))[k];
+  // The first install saves its settings and opens the welcome page. On a busy computer that takes a while.
+  for (let i = 0; i < 100 && !(await get('settings') && ctx.pages().some(p => p.url().includes('welcome'))); i++) await wait(100);
+  await wait(300);
   const set = async o => { await bg(o => chrome.storage.local.set(o), o); await wait(250); };
   const setS = async patch => set({ settings: { ...(await get('settings')), ...patch } });
   if (settings) await setS({ lang, ...settings }); else await setS({ lang });
@@ -45,7 +47,7 @@ export async function launch({ settings, lang = 'en', stats } = {}) {
   // Puts the timer in a running phase, with `gone` minutes already behind it.
   const run = async (phase = 'focus', { mins = 25, gone = 5, ...more } = {}) => set({ state: { phase, status: 'running', duration: mins * 60000, endAt: Date.now() + (mins - gone) * 60000, remaining: 0, cycle: 0, task: '', ...more } });
   const stop = async () => set({ state: { phase: 'focus', status: 'idle', endAt: 0, remaining: 0, duration: 0, cycle: 0, task: '' } });
-  const visit = async (url, p) => { p = p || await ctx.newPage(); await p.goto(url).catch(() => {}); await wait(450); return p; };
+  const visit = async (url, p) => { p = p || await ctx.newPage(); await p.goto(url).catch(() => {}); await wait(450); for (let i = 0; i < 50 && /^(about:blank|chrome-error:)/.test(p.url()); i++) await wait(100); return p; }; // a stopped page takes a moment to reach the block screen
   const close = async () => { await ctx.close(); srv.close(); fs.rmSync(dir, { recursive: true, force: true }); };
   return { ctx, sw, id, bg, get, set, setS, app, run, stop, visit, close, errors };
 }
