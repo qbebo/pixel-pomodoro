@@ -28,9 +28,8 @@ body.full .top .name{display:block;flex:1}
 body.full .tabs{flex:none}
 body.full .tabs button{height:36px;padding:0 16px;font-size:13.5px}
 body.full .views{overflow:visible}
-body.full .view{max-width:900px;width:100%;margin:0 auto;padding:22px 24px 80px;gap:18px}
+body.full .view{max-width:948px;width:100%;margin:0 auto;padding:22px 24px 80px;gap:18px}
 body.full #vTimer{max-width:560px;padding-top:24px;padding-bottom:24px}
-body.full #vSettings{max-width:948px}
 body.full #expand{display:none}
 
 /* one short note at the top of the timer */
@@ -44,11 +43,14 @@ body.full #expand{display:none}
 
 /* ===== timer ===== */
 #vTimer{gap:9px;padding-top:10px;padding-bottom:7px}
-body:not(.full) #vTimer .primary{height:48px}
-body:not(.full) #vTimer .ctl{width:44px;height:44px}
-.stage{min-height:144px}
+body:not(.full) #vTimer .primary{height:46px;padding:0 14px;min-width:0;flex:1}
+/* While a session runs the three tabs can't be used, so the window gets their room. */
+body:not(.full) #vTimer.live .phases{display:none}
+/* Buttons with a word next to the icon. */
+#vTimer .ctl{display:flex;align-items:center;justify-content:center;gap:7px;width:auto;height:46px;padding:0 13px;font-size:13px;font-weight:600;white-space:nowrap}
+#vTimer .ctl .i{width:16px;height:16px}
 .clock{display:flex;flex-direction:column;align-items:center;gap:8px}
-.label{min-height:24px;font-size:13px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px}
+.label{min-height:28px;font-size:13px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px}
 .label .dots{margin-inline-start:4px}
 .task{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--dim);cursor:text;transition:border-color .2s,background .2s}
 .task:focus-within{border-color:color-mix(in srgb,var(--acc) 50%,transparent);background:var(--card2)}
@@ -56,9 +58,12 @@ body:not(.full) #vTimer .ctl{width:44px;height:44px}
 .task .i{width:15px;height:15px}
 .task input{flex:1;min-width:0;height:100%;background:none;border:0;outline:none;font-size:13.5px;font-weight:550;color:var(--text)}
 .task input::placeholder{color:var(--dim);font-weight:500}
-.controls{display:flex;align-items:center;justify-content:center;gap:14px}
-#vTimer .note{font-size:12px;color:var(--gold);text-align:center;margin-top:-4px}
-.foot{display:flex;flex-direction:column;gap:8px;padding:10px 13px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:12.5px}
+.controls{display:flex;align-items:center;justify-content:center;gap:8px}
+.locked{display:flex;align-items:center;justify-content:center;gap:12px;min-height:46px;padding:4px 16px;border-radius:15px;color:var(--gold);background:color-mix(in srgb,var(--gold) 8%,transparent);border:1px solid color-mix(in srgb,var(--gold) 26%,transparent)}
+.locked span{display:flex;flex-direction:column;line-height:1.3}
+.locked b{font-size:14.5px;font-weight:650;color:var(--text)}
+.locked small{font-size:12px;color:var(--muted)}
+.foot{display:flex;flex-direction:column;gap:6px;padding:8px 13px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:12.5px}
 .goalrow{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:start;border-radius:10px}
 .goalrow .gl{display:flex;flex-direction:column;line-height:1.3}
 .goalrow .gl b{font-weight:650;font-size:13.5px}
@@ -72,13 +77,17 @@ body:not(.full) #vTimer .ctl{width:44px;height:44px}
 .gbar i.on{background:var(--tomato)}
 .gbar.gold i{background:var(--gold);box-shadow:0 0 8px rgba(255,194,102,.35)}
 .gbar.big{gap:4px}.gbar.big i{height:12px;border-radius:3px}
-.blk{display:flex;align-items:center;gap:7px;color:var(--muted);padding-top:8px;border-top:1px solid var(--line);min-height:36px}
+.blk{display:flex;align-items:center;gap:7px;color:var(--muted);padding-top:6px;border-top:1px solid var(--line);min-height:34px}
 .blk>span{flex:1;min-width:0}
 .blk .chip{height:28px;font-size:12px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;line-height:26px}
-body.full .stage{min-height:0}
 body.full .phases button{height:40px;font-size:14px}
-body.full .primary{height:62px;min-width:190px;font-size:17px}
-body.full .ctl{width:54px;height:54px}
+body.full .primary{height:58px;min-width:190px;font-size:17px}
+body.full #vTimer .controls{gap:10px}
+body.full #vTimer .primary{min-width:0;flex:1}
+body.full #vTimer .ctl{height:58px;padding:0 18px;font-size:14px}
+body.full .locked{min-height:58px}
+body.full .locked b{font-size:17px}
+body.full .locked small{font-size:13px}
 body.full .task{height:44px}
 .quote{text-align:center;color:var(--muted);font-size:15px;max-width:460px;margin:6px auto 0;font-style:italic}
 .quote small{display:block;font-style:normal;color:var(--dim);margin-top:4px;font-size:12.5px}
@@ -93,10 +102,24 @@ section.card h2 .i{color:var(--acc)}
 .head small{color:var(--dim);font-size:12.5px}
 
 /* ===== garden ===== */
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.hero small{color:var(--muted);font-size:13px}
 .hero h1{font-family:var(--display);font-size:24px;letter-spacing:-.02em;line-height:1.15}
 .hero p{color:var(--muted);font-size:13px}
 body.full .hero h1{font-size:34px}
 body.full .hero p{font-size:14px}
+.bed{display:flex;flex-direction:column;align-items:center;gap:6px}
+.beds{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);text-align:center;font-size:12px;color:var(--muted);line-height:1.35}
+.beds b{display:block;font-size:15px;color:var(--text);font-variant-numeric:tabular-nums}
+.beds b.gold{color:var(--gold)}
+.beds .now{color:var(--text);font-weight:650}
+body:not(.full) #vGarden .hero p,body:not(.full) .tile .u{display:none}
+body:not(.full) .hero h1{font-size:20px}
+body:not(.full) .tile{padding:10px 13px;gap:3px;border-radius:15px}
+body:not(.full) .tile b{font-size:23px}
+body:not(.full) #vGarden .card{padding:14px 15px}
+.allMiles{margin-top:10px}
+.basket .wait{opacity:.5}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 body.full .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .tile{padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -111,15 +134,16 @@ body.full .tile b{font-size:38px}
 .info .sub{color:var(--muted);font-size:13px}
 .basket{display:flex;flex-wrap:wrap;gap:4px;min-height:40px;align-items:flex-end;margin-top:14px}
 .cal{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
-.cal .days{display:grid;grid-template-rows:repeat(7,16px);gap:4px;font-size:11px;color:var(--dim);padding-top:20px;flex:none}
+.cal .days{display:grid;grid-template-rows:repeat(7,16px);gap:4px;font-size:12px;color:var(--dim);padding-top:20px;flex:none}
 .cal .days span{line-height:16px}
 .weeks{display:grid;grid-auto-flow:column;grid-auto-columns:16px;grid-template-rows:16px repeat(7,16px);gap:4px}
-.weeks .mo{width:0;font-size:11px;color:var(--dim);white-space:nowrap;line-height:15px}
+.weeks .mo{width:0;font-size:12px;color:var(--dim);white-space:nowrap;line-height:15px}
 .c{width:16px;height:16px;border-radius:4px;background:rgba(255,238,224,.06)}
-body.full .cal .days{grid-template-rows:repeat(7,18px);gap:5px;padding-top:23px;font-size:11px}
-body.full .cal .days span{line-height:18px}
-body.full .weeks{grid-auto-columns:18px;grid-template-rows:18px repeat(7,18px);gap:5px}
-body.full .c{width:18px;height:18px}
+body.full .cal .days{grid-template-rows:repeat(7,24px);gap:5px;padding-top:23px;font-size:12px}
+body.full .cal .days span{line-height:24px}
+body.full .weeks{grid-auto-columns:24px;grid-template-rows:18px repeat(7,24px);gap:5px}
+body.full .c{width:24px;height:24px;border-radius:5px}
+body.full .legend .c{width:14px;height:14px}
 .c.l1{background:color-mix(in srgb,var(--tomato) 30%,#1A1311)}
 .c.l2{background:color-mix(in srgb,var(--tomato) 55%,#1A1311)}
 .c.l3{background:color-mix(in srgb,var(--tomato) 80%,#1A1311)}
@@ -155,11 +179,6 @@ body.full .dayrow .tasks{grid-column:2/-1}
 .emptybox b{color:var(--text);font-size:16px}
 
 /* ===== settings ===== */
-.welcome{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 12px 12px 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--tomato) 40%,transparent);background:color-mix(in srgb,var(--tomato) 9%,transparent);font-weight:600}
-.welcome .wtxt{flex:1 1 240px;display:flex;flex-direction:column;gap:6px}
-.welcome .wtxt b{font-size:15px}
-.welcome ol{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:3px;font-weight:500;color:var(--muted);font-size:13px}
-.welcome #welcomeX{align-self:flex-start}
 .row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid var(--line)}
 .row.wrap{flex-wrap:wrap}
 .row.col{flex-direction:column;align-items:stretch}
@@ -181,7 +200,7 @@ body.full .times{grid-template-columns:repeat(auto-fit,minmax(114px,1fr));gap:10
 .step button:disabled{opacity:.3;cursor:not-allowed}
 .step input{width:100%;min-width:0;text-align:center;background:none;border:0;border-radius:8px;outline:none;font-family:var(--display);font-weight:700;font-size:24px;font-variant-numeric:tabular-nums;color:var(--c,var(--text))}
 .step input:focus{background:rgba(255,255,255,.05)}
-.time .u{font-size:11.5px;color:var(--dim);text-align:center}
+.time .u{font-size:12px;color:var(--dim);text-align:center}
 .time.focus{--c:var(--tomato)}
 .time.brk{--c:var(--mint)}
 .time.gold{--c:var(--gold)}
@@ -192,7 +211,7 @@ body.full .times{grid-template-columns:repeat(auto-fit,minmax(114px,1fr));gap:10
 .chip img{width:16px;height:16px;border-radius:4px}
 .chip .x{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;color:var(--dim)}
 .chip .x:hover{color:var(--tomato);background:rgba(255,91,74,.12)}
-.chip.add{padding-inline:8px 12px;color:var(--muted);border-style:dashed;background:none;cursor:pointer;transition:.15s}
+.chip.add{padding-inline:8px 12px;color:var(--muted);border:1px dashed rgba(255,236,220,.28);background:none;cursor:pointer;transition:.15s}
 .chip.add:hover{color:var(--text);border-color:var(--line2);background:var(--card)}
 .chip.add .i{width:14px;height:14px}
 @keyframes pop{from{transform:scale(.8);opacity:0}}
@@ -206,8 +225,8 @@ section.card .note{font-size:12.5px;color:var(--dim);margin-top:12px}
 .range{display:flex;align-items:center;gap:12px}
 /* The visible track is 6px, but the control is 28px tall so it is easy to grab. */
 input[type=range]{appearance:none;width:150px;height:28px;background:none;outline:none;cursor:pointer;border-radius:8px}
-input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(to right,var(--acc) var(--v,60%),rgba(255,238,224,.12) var(--v,60%))}
-[dir=rtl] input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to left,var(--acc) var(--v,60%),rgba(255,238,224,.12) var(--v,60%))}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(to right,var(--on) var(--v,60%),rgba(255,238,224,.12) var(--v,60%))}
+[dir=rtl] input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to left,var(--on) var(--v,60%),rgba(255,238,224,.12) var(--v,60%))}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:#F8F1E9;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 input[type=range]:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 input[type=range]:disabled{cursor:not-allowed}
@@ -247,49 +266,28 @@ dialog::backdrop{background:rgba(5,3,2,.6);backdrop-filter:blur(3px)}
 dialog h3{font-family:var(--display);font-size:18px;margin-bottom:6px}
 dialog p{color:var(--muted)}
 dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
-.btn.red{background:#D3352A;color:#fff;border-color:transparent}
-.btn.red:hover{background:#DA3A2C}
+.btn.red{background:none;color:#FF9285;border-color:#FF9285}
+.btn.red:hover{background:rgba(255,120,105,.14)}
 
 
 /* ===== come back ===== */
 #vBack{position:relative}
-.wake{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:6px 0 4px}
-body.full .wake{gap:16px;padding-top:24px}
-.ring{position:relative;display:grid;place-items:center;width:150px;height:140px}
-body.full .ring{width:250px;height:230px}
-.ring canvas{animation:ringing 2.6s var(--ease) infinite;transform-origin:50% 30%;filter:drop-shadow(0 16px 22px rgba(0,0,0,.5))}
-.ring::before{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--tomato) 38%,transparent),transparent);animation:pulse 2.6s ease-in-out infinite}
-@keyframes ringing{0%,32%,100%{transform:rotate(0)}4%{transform:rotate(-9deg)}9%{transform:rotate(8deg)}14%{transform:rotate(-6deg)}19%{transform:rotate(5deg)}24%{transform:rotate(-3deg)}28%{transform:rotate(1deg)}}
-@keyframes pulse{50%{transform:scale(1.1);opacity:.65}}
-.zz{position:absolute;top:2px;inset-inline-end:0;font:800 16px var(--display);color:var(--muted)}
-.zz i{position:absolute;font-style:normal;opacity:0;animation:zz 2.4s linear infinite}
-.zz i:nth-child(2){animation-delay:.8s;font-size:13px}.zz i:nth-child(3){animation-delay:1.6s;font-size:11px}
-@keyframes zz{0%{opacity:0;transform:translate(0,10px)}20%{opacity:1}100%{opacity:0;transform:translate(18px,-34px)}}
-[dir=rtl] .zz i{animation-name:zzr}
-@keyframes zzr{0%{opacity:0;transform:translate(0,10px)}20%{opacity:1}100%{opacity:0;transform:translate(-18px,-34px)}}
-.bang{position:absolute;top:8px;inset-inline-start:4px;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--gold);color:#3a2200;font:900 17px var(--display);animation:bang 2.6s ease-in-out infinite}
-@keyframes bang{0%,100%{transform:scale(1) rotate(-8deg)}50%{transform:scale(1.08) rotate(4deg)}}
-.wake h1{font-family:var(--display);font-size:26px;letter-spacing:-.02em;line-height:1.1}
+.wake{display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px}
+body.full .wake{gap:16px;padding-top:12px}
+.ring{width:100%;display:grid;place-items:center}
+.wake h1{font-family:var(--display);font-size:22px;letter-spacing:-.02em;line-height:1.1}
 body.full .wake h1{font-size:44px}
-.wake .line{color:var(--text);font-size:15px;font-weight:600;max-width:420px;min-height:44px;transition:opacity .4s}
-body.full .wake .line{font-size:19px}
+.wake .line{color:var(--text);font-size:14px;font-weight:600;max-width:420px;min-height:40px;display:grid;place-items:center;text-wrap:balance;transition:opacity .4s}
+body.full .wake .line{font-size:19px;min-height:56px}
 .wake .line.fade{opacity:0}
 .away{display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--muted);font-size:12.5px;font-weight:600}
-.wgoal{width:100%;max-width:420px;display:flex;flex-direction:column;gap:7px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--muted)}
-.wgoal b{color:var(--gold);font-weight:650}
+.wgoal{width:100%;max-width:420px;display:flex;flex-direction:column;gap:7px;padding:9px 13px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+.wgoal b{color:var(--gold);font-weight:650;text-wrap:balance}
 .wfocus{color:var(--gold);font-size:13px;font-weight:600}
 #imBack{width:100%;max-width:320px}
 #snooze{font-size:13px;color:var(--muted)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
-.wake.jump .ring canvas{animation:jump .7s var(--out)}
-@keyframes jump{40%{transform:translateY(-30px) scale(1.1)}}
-
-body:not(.full) .wake{gap:8px;padding:0}
-body:not(.full) .ring{width:120px;height:100px}
-body:not(.full) .wake h1{font-size:22px}
-body:not(.full) .wake .line{font-size:13.5px;min-height:40px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-body:not(.full) .wgoal{padding:9px 12px;gap:6px;font-size:12.5px}
-body:not(.full) #imBack{height:48px}
+body:not(.full) #imBack{height:46px}
 body:not(.full) #snooze{height:30px}
 
 /* ===== phone setup ===== */
@@ -332,7 +330,7 @@ details.server .hint{color:var(--dim);margin-top:4px}
 .seg button:disabled{cursor:not-allowed;opacity:.5}
 
 /* +5 minutes, next to the state of the timer */
-.label .chip{height:24px;padding-inline:9px;font-size:12px;border-radius:8px;margin-inline-start:4px}
+.label .chip{height:28px;padding-inline:11px;font-size:12.5px;border-radius:8px;margin-inline-start:4px}
 /* ===== breaks: a window to look out of, one line that says what to do, and quiet buttons ===== */
 /* The breathing guide and the suggestion share one place, so nothing moves. */
 .rest{display:grid;place-items:center;align-content:center;min-height:62px;text-align:center}
@@ -353,11 +351,7 @@ body.full .then .chip{height:30px;padding-inline:12px;font-size:13px}
 #vTimer.break .foot{padding:0;border:0;background:none}
 #vTimer.break .blk{justify-content:center;padding:0;border:0;min-height:28px}
 #vTimer.break .blk>span{flex:none}
-#vTimer.break .stage{min-height:0}
-#vTimer.break .stage::before{content:none}
-#vTimer.break .stage canvas{animation:none}
-#vTimer.break #skip{display:flex;align-items:center;gap:8px;width:auto;padding:0 16px;font-weight:600;white-space:nowrap}
-#vTimer.resting .primary{min-width:130px;color:var(--text);background:var(--card2);border:1px solid var(--line2);box-shadow:none}
+#vTimer.resting .primary{color:var(--text);background:var(--card2);border:1px solid var(--line2);box-shadow:none}
 #vTimer.resting .primary:hover{background:rgba(255,238,224,.1);filter:none;transform:none}
 
 /* milestones and looks */
@@ -367,7 +361,7 @@ body.full .miles{grid-template-columns:repeat(6,minmax(0,1fr))}
 .mile,.look{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:12px 6px 10px;border-radius:14px;background:rgba(0,0,0,.18);border:1px solid var(--line);min-width:0}
 .mile canvas{margin-bottom:4px}
 .mile b,.look b{font-size:12.5px;font-weight:650;line-height:1.25;color:var(--muted)}
-.mile small,.look small{font-size:11.5px;color:var(--dim)}
+.mile small,.look small{font-size:12px;color:var(--dim)}
 .mile.on{background:rgba(255,194,102,.06);border-color:rgba(255,194,102,.2)}
 .mile.on b{color:var(--text)}
 .mile.on small{color:var(--gold)}
@@ -381,8 +375,8 @@ body.full .looks{grid-template-columns:repeat(5,minmax(0,1fr))}
 
 /* ===== settings: six sections, one at a time ===== */
 .setgrid{display:flex;flex-direction:column;gap:12px}
-.snav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
-.snav button{display:flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 6px;border-radius:11px;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;transition:color .2s,background .2s}
+.snav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;padding:4px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.snav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:46px;padding:0 1px;border-radius:11px;font-size:12px;line-height:1.2;font-weight:600;color:var(--muted);white-space:nowrap;transition:color .2s,background .2s}
 .snav button .i{width:15px;height:15px}
 .snav button:hover{color:var(--text)}
 .snav button[aria-selected=true]{color:var(--text)}
@@ -405,14 +399,28 @@ body.full .looks{grid-template-columns:repeat(5,minmax(0,1fr))}
 /* A choice that belongs to the switch above it. */
 .panel .row.sub{border-top:0;padding-top:0}
 .blockOnly.off{opacity:.45}
-.fi{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;flex:none;background:rgba(255,238,224,.1);color:var(--muted);font-size:11px;font-weight:700;line-height:1;text-transform:uppercase;overflow:hidden}
+.fi{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;flex:none;background:rgba(255,238,224,.1);color:var(--muted);font-size:12px;font-weight:700;line-height:1;text-transform:uppercase;overflow:hidden}
 .fi img{width:18px;height:18px;border-radius:0}
 .site .lbl{flex-direction:row!important;align-items:center;gap:10px;font-weight:600}
 .site .lbl svg{width:24px;height:24px;flex:none}
-body:not(.full) .site{flex-direction:column;align-items:stretch;gap:8px}
+body:not(.full) .site{gap:8px;padding:8px 0!important}
+body:not(.full) .site .seg{flex:0 0 214px}
+body:not(.full) .site .seg button{height:32px;padding:0 2px;font-size:12px}
+body:not(.full) .site .lbl{gap:8px;font-size:13px}
+/* two long lists that fold away */
+.fold>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;padding:8px 0;border-radius:10px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary h2{margin:0!important;font-size:16px!important}
+.fold>summary small{color:var(--dim);font-size:13px}
+.fold>summary .i{margin-inline-start:auto;color:var(--muted);transition:transform .2s var(--out)}
+.fold[open]>summary .i{transform:rotate(180deg)}
+.panel .fold{padding:4px 16px}
+.panel .fold[open]{padding-bottom:14px}
+body.full .panel .fold{padding:8px 24px}
+body.full .panel .fold[open]{padding-bottom:18px}
 body.full .setgrid{display:grid;grid-template-columns:190px minmax(0,1fr);gap:24px;align-items:start}
 body.full .snav{position:sticky;top:94px;grid-template-columns:1fr;background:none;border:0;padding:0}
-body.full .snav button{justify-content:flex-start;gap:11px;height:42px;padding:0 14px;font-size:14px}
+body.full .snav button{flex-direction:row;justify-content:flex-start;gap:11px;height:42px;padding:0 14px;font-size:14px}
 body.full .snav button .i{width:18px;height:18px}
 body.full .panel,body.full .blockOnly{gap:16px}
 body.full .panel section.card{padding:8px 24px 18px}
@@ -422,32 +430,29 @@ body.full .panel .row.sub{padding-top:0}
 body.full .panel .seg{width:330px;flex:none}
 
 /* ===== full page timer: the whole of it on one screen ===== */
-@media (min-width:900px) and (max-height:1040px){
+@media (min-width:900px){
   body.full #vTimer:not([hidden]){display:grid;max-width:948px;min-height:calc(100vh - var(--top,66px));padding:12px 24px;column-gap:40px;row-gap:14px;align-content:center;
     grid-template-columns:440px minmax(0,1fr);
-    grid-template-areas:"notice notice" "phases art" "clock art" "task art" "controls art" "note art" "foot quote"}
+    grid-template-areas:"notice notice" "phases art" "clock art" "task art" "controls art" "foot quote"}
   /* The timer is on the left and the tomato on the right in Arabic too. */
   [dir=rtl] body.full #vTimer:not([hidden]){grid-template-columns:minmax(0,1fr) 440px;
-    grid-template-areas:"notice notice" "art phases" "art clock" "art task" "art controls" "art note" "quote foot"}
-  body.full #vTimer .phases{grid-area:phases}
+    grid-template-areas:"notice notice" "art phases" "art clock" "art task" "art controls" "quote foot"}
+  body.full #vTimer .phases{grid-area:phases;align-self:center}
   body.full #vTimer .notice{grid-area:notice}
   body.full #vTimer .stage{grid-area:art}
   body.full #vTimer .clock{grid-area:clock;margin:8px 0}
-  body.full #vTimer .task{grid-area:task}
-  body.full #vTimer .controls{grid-area:controls}
-  body.full #vTimer .note{grid-area:note;margin:0}
+  body.full #vTimer .task{grid-area:task;align-self:center}
+  body.full #vTimer .controls,body.full #vTimer .locked{grid-area:controls}
   body.full #vTimer .foot{grid-area:foot}
   body.full #vTimer .rest{grid-area:quote;align-self:start}
   body.full #vTimer .quote{grid-area:quote;align-self:center;margin:0 auto}
 }
-/* The come-back screen fits on one screen the same way: words and buttons left, tomato right. */
-@media (min-width:900px) and (max-height:1040px){
-  body.full #vBack{max-width:948px;min-height:calc(100vh - var(--top,66px));padding:12px 24px;justify-content:center}
+/* The come-back screen fits on one screen the same way: words and buttons left, window right. */
+@media (min-width:900px){
+  body.full #vBack{min-height:calc(100vh - var(--top,66px));padding:12px 24px;justify-content:center}
   body.full .wake{display:grid;grid-template-columns:440px minmax(0,1fr);column-gap:40px;row-gap:14px;justify-items:center;align-content:center;padding:0}
   body.full .wake>*{grid-column:1}
-  body.full .wake .ring{grid-column:2;grid-row:1/span 8;align-self:center;width:350px;height:330px}
-  body.full .wake .bang{top:34px;inset-inline-start:34px}
-  body.full .wake .zz{top:44px;inset-inline-end:52px}
+  body.full .wake .ring{grid-column:2;grid-row:1/span 8;align-self:center}
   [dir=rtl] body.full .wake{grid-template-columns:minmax(0,1fr) 440px}
   [dir=rtl] body.full .wake>*{grid-column:2}
   [dir=rtl] body.full .wake .ring{grid-column:1}
@@ -455,20 +460,20 @@ body.full .panel .seg{width:330px;flex:none}
 @media (min-width:900px) and (max-height:600px){
   body.full .wake{row-gap:8px}
   body.full .wake h1{font-size:34px}
-  body.full .wake .line{font-size:16px}
-  body.full .wake .ring{width:300px;height:280px}
+  body.full .wake .line{font-size:16px;min-height:44px}
 }
 @media (min-width:900px) and (max-height:640px){
   body.full .top{padding-block:8px}
   body.full #vTimer:not([hidden]){row-gap:9px}
   body.full #vTimer .clock{margin:2px 0}
-  body.full #vTimer .primary{height:52px}
-  body.full #vTimer .ctl{width:48px;height:48px}
+  body.full #vTimer .primary,body.full #vTimer .ctl{height:50px}
+  body.full .locked{min-height:50px}
 }
 @media (min-width:900px) and (max-height:540px){
   body.full #vTimer:not([hidden]){row-gap:6px;padding-block:6px}
   body.full #vTimer .gbar{display:none}
   body.full #vTimer .primary,body.full #vTimer .ctl{height:44px}
+  body.full .locked{min-height:44px}
   body.full #vTimer .task,body.full #vTimer .phases button{height:34px}
   body.full #vTimer .foot{padding-block:8px;gap:6px}
 }
@@ -478,8 +483,4 @@ body.full .panel .seg{width:330px;flex:none}
   body.full .snav button{justify-content:center;font-size:12.5px;padding:0 6px;gap:6px}
   body.full .site,body.full #leaveRow{flex-direction:column;align-items:stretch;gap:8px}
   body.full .panel .seg{width:100%}
-}
-/* The line under the buttons uses the room that is already there, so the buttons stay put when it comes and goes. */
-@media (min-width:900px) and (min-height:641px) and (max-height:1040px){
-  body.full #vTimer .note{grid-area:controls;align-self:end;justify-self:center;width:100%;height:20px;transform:translateY(34px)}
 }

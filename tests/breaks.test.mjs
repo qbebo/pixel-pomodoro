@@ -121,12 +121,11 @@ check('the tea fills as the break passes', (await look()).tea - early.tea >= 3, 
 check('no more breathing offer in the last seconds', await app.isHidden('#again'));
 
 // a break leaves the work behind
-const parts = async () => [await app.isVisible('#taskBox'), await app.isVisible('#toGarden'), await app.isVisible('#skipT')];
-eq('the work field and the goal step aside on a break', await parts(), [false, false, true]);
-eq('the button says what it does', (await app.textContent('#skipT')), 'End break');
+const parts = async () => [await app.isVisible('#taskBox'), await app.isVisible('#toGarden'), await app.textContent('#skipT')];
+eq('the work field and the goal step aside on a break, and the button says what it does', await parts(), [false, false, 'End break']);
 await app.click('#skip'); await wait(400);
 eq('End break ends it', [(await st()).phase, (await st()).status], ['focus', 'idle']);
-eq('and they are back for focus', await parts(), [true, true, false]);
+eq('and they are back for focus', await parts(), [true, true, 'Skip']);
 await x.run('focus', { gone: 5 });
 check('never during focus', await app.isHidden('#rest'));
 check('no emoji in the suggestion', !/\p{Extended_Pictographic}/u.test(ideas.join('')));

@@ -15,7 +15,7 @@ export const QUOTES = {
     { q: 'The way to get started is to quit talking and begin doing.', a: 'Walt Disney' },
     { q: 'Focus on being productive instead of busy.', a: 'Tim Ferriss' },
     { q: 'Nothing is particularly hard if you divide it into small jobs.', a: 'Henry Ford' },
-    { q: 'The feed will still be there in 25 minutes. This chance to get ahead won\'t be.', a: '' },
+    { q: 'The feed will still be there on your break. This chance to get ahead won\'t.', a: '' },
     { q: 'One tomato at a time. That is how big things get done.', a: '' },
     { q: 'You opened this tab out of habit. Close it on purpose.', a: '' },
     { q: 'Future you is watching. Make them proud for the next few minutes.', a: '' },

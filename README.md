@@ -1,7 +1,7 @@
 # Pixel Pomodoro
 
-A Pomodoro timer for Chrome, Brave and Edge. A pixel tomato fills in one pixel at a time while you focus,
-and a cup of tea fills up during breaks. Distracting sites are blocked during focus and open again on breaks.
+A Pomodoro timer for Chrome, Brave and Edge. A pixel tomato ripens on its vine, one pixel at a time, while you focus,
+and a glass of tea fills up during breaks. Distracting sites are blocked during focus and open again on breaks.
 
 ## Features
 - Focus, short break and long break, with your own lengths and the long break every N sessions
@@ -9,7 +9,7 @@ and a cup of tea fills up during breaks. Distracting sites are blocked during fo
 - YouTube, Instagram and Facebook each have three choices: open, without the short videos, or blocked
 - Allow one video, playlist or page on a blocked site, for today or for good
 - A 15-second wait before you leave a session early (the first minute is free)
-- A block screen with a quote, the time left and a small tomato
+- A block screen with a quote, the time left and your tomato. On breaks it suggests a rest instead
 - Strict mode: a focus session can't be paused, skipped or reset
 - Breaks open a pixel window: the sun breathes with you for a minute, then it suggests a stretch, a walk or a glass of water, and short videos can stay closed on breaks too
 - +5 minutes, and "Keep going" for 5 minutes after a session ends
@@ -19,16 +19,16 @@ and a cup of tea fills up during breaks. Distracting sites are blocked during fo
 - English and Arabic, with right-to-left layout
 - A daily goal: reach it and that day earns a golden tomato
 - Streaks: days in a row you reached your goal, shown with a pixel flame in the popup
-- Milestones that unlock new looks for the tomato, and last week in one line at the start of a new week
-- Your garden: every tomato you have earned, a 6-month calendar and your recent days
+- 12 milestones, each with its own badge, some of which unlock new looks for the tomato, and last week in one line at the start of a new week
+- Your garden: a pixel garden with a plant for each of the last days, a calendar and your recent days
 - One page with three tabs (Timer, Garden, Settings), with settings in six short sections, as the toolbar popup or as a full tab
-- Live countdown on the toolbar icon (minutes and seconds) and an icon that fills up with the timer
+- Live countdown on the toolbar icon (minutes and seconds) and an icon that ripens with the timer
 - A small timer in the corner of websites while a session runs (can be turned off or moved)
 - "What are you working on?" label for each session, shown in your garden
 - One-click "Block this site" from the popup
 - Backup and restore of settings and progress
 - Coming back from breaks: a heads-up 1 minute before a break ends; if you are away from the computer when it ends,
-  a come-back screen opens (ringing pixel tomato, time away, today's goal, streak warning), the chime repeats and gets louder,
+  a come-back screen opens (sunrise, a ringing alarm clock, time away, today's goal, streak warning), the chime repeats and gets louder,
   and focus waits for you instead of starting without you. Snooze 5 minutes once.
 - Optional phone alerts through the free ntfy app (Android and iPhone), repeated on your schedule until you are back: only the alert text is sent, to a private random topic on ntfy.sh or your own ntfy server
 - Your own come-back messages, shown on the come-back screen, in notifications and on your phone

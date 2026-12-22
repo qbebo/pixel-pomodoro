@@ -18,11 +18,11 @@ Upload `dist/Pixel-Pomodoro-<version>.zip`. Make it with `python tools/build_zip
 **Description (English):**
 
 ```
-Pixel Pomodoro is a focus timer with a pixel tomato that fills in as you work. Focus in short sessions, take real breaks, and watch your garden grow.
+Pixel Pomodoro is a focus timer with a pixel tomato that ripens as you work. Focus in short sessions, take real breaks, and watch your garden grow.
 
 FOCUS WITH A TOMATO
 • Pick your focus, short break and long break times.
-• A pixel tomato fills in, pixel by pixel, as the minutes pass.
+• A pixel tomato ripens on its vine, pixel by pixel, as the minutes pass.
 • Live countdown on the toolbar icon, plus an optional small timer in the corner of every website.
 • Name what you're working on, and see it in your history.
 • Keyboard shortcuts: open the timer, or start and pause from any tab.
@@ -140,11 +140,11 @@ In the Store listing tab, add the language **Arabic**. The title and summary com
 **Description (Arabic):**
 
 ```
-بيكسل بومودورو مؤقت تركيز تكتمل فيه طماطمة بيكسل كلما عملت. ركّز في جلسات قصيرة، وخذ استراحات حقيقية، وشاهد حديقتك تكبر.
+بيكسل بومودورو مؤقت تركيز تنضج فيه طماطمة بيكسل كلما عملت. ركّز في جلسات قصيرة، وخذ استراحات حقيقية، وشاهد حديقتك تكبر.
 
 ركّز مع طماطمة
 • اختر مدة التركيز والاستراحة القصيرة والطويلة.
-• تكتمل طماطمة البيكسل بيكسلًا بعد بيكسل مع مرور الدقائق.
+• تنضج طماطمة البيكسل على غصنها بيكسلًا بعد بيكسل مع مرور الدقائق.
 • عدّ تنازلي مباشر على أيقونة الإضافة، ومؤقت صغير اختياري في ركن كل موقع.
 • اكتب ما تعمل عليه وشاهده في سجلك.
 • اختصارات لوحة المفاتيح لفتح المؤقت أو بدئه وإيقافه من أي تبويب.

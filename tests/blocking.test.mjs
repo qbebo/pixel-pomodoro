@@ -51,9 +51,22 @@ const a = (await x.get('settings')).allow[0];
 check('it is allowed for today only', a.k === 'list' && /^\d{4}-/.test(a.until), a);
 check('it got a readable name', (a.t || '').startsWith('Lecture on'), a);
 
+// on a break the block page suggests a rest, not the site
+{
+  const { sites } = await x.get('settings'); await x.setS({ sites: ['facebook.com'] }); await x.run();
+  const q = await x.visit('https://www.facebook.com/groups/1'); await q.waitForURL(/blocked\.html/, { timeout: 8000 }).catch(() => {});
+  check('focus: a quote', await q.isVisible('#bq') && await q.isHidden('#open'));
+  await x.run('short', { mins: 5, gone: 1 }); await wait(400);
+  check('break: what to do instead, and going back is the main button', await q.isVisible('#openTitle') && await q.isHidden('#bq') && await q.isHidden('#another') && (await q.getAttribute('#back', 'class')) === 'primary' && (await q.getAttribute('#open', 'class')) === 'btn');
+  await x.stop(); await wait(300);
+  check('stopped: the site can be opened', await q.isVisible('#open') && await q.isHidden('#mini') && await q.isHidden('#back'));
+  await q.close(); await x.setS({ sites }); await x.run();
+}
+
 // strict mode
 await x.setS({ strict: true });
 p = await x.visit('https://www.facebook.com/groups/77');
+await p.locator('#allowNo').waitFor({ timeout: 5000 }).catch(() => {}); // until the page has drawn itself
 check('strict: no allow button', blocked(p) && await p.isHidden('#allowBtn') && await p.isVisible('#allowNo'));
 await x.setS({ strict: false });
 

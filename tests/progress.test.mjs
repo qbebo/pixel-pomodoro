@@ -35,6 +35,28 @@ check('the garden marks it', await app.getAttribute('[data-look=yellow]', 'aria-
 await x.run('focus'); await wait(300);
 check('nothing shows during focus', await timer.isHidden('#notice'));
 
+// the tomato ripens from green, and the toolbar icon is solid from the first second
+const scene = () => timer.evaluate(() => {
+  const cv = document.getElementById('art'), k = cv.width / 58, rows = Math.round(cv.height / k), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+  let ripe = 0, green = 0;
+  for (let y = 1; y < rows - 5; y++) for (let x = 24; x < 47; x++) { const i = (Math.floor((y + 0.5) * k) * cv.width + Math.floor((x + 0.5) * k)) * 4, [r, g, b] = [d[i], d[i + 1], d[i + 2]]; if (r > 220 && b < 100) ripe++; if (r === 146 && g === 194 && b === 124) green++; }
+  return { ripe, green };
+});
+await timer.bringToFront(); await x.setS({ look: 'yellow' });
+await x.run('focus', { gone: 0 }); await wait(500); const start = await scene();
+await x.run('focus', { gone: 20 }); await wait(500); const late = await scene();
+check('the tomato starts green and ripens with the session', start.green > 100 && start.ripe < 20 && late.ripe > 100 && late.green < start.green / 2, { start, late });
+const solid = await timer.evaluate(async () => { const { iconFor } = await import('./src/icon.js'), { TOMATO, CUP } = await import('./src/sprites.js'); return [TOMATO, CUP].map(a => iconFor(a, 0)[16].data.filter((v, i) => i % 4 === 3 && v > 100).length); });
+check('the toolbar icon can be seen when a session starts', solid[0] > 100 && solid[1] > 60, solid);
+
+// the garden picture
+check('the garden has a plant for each of the last 14 days', await app.locator('#beds span').count() === 14 && await app.locator('#beds .now').count() === 1);
+const small = await x.app('garden', true);
+eq('the popup shows 7 days, the next 3 milestones and nothing cut off', [await small.locator('#beds span').count(), await small.locator('.mile:visible').count(), await small.evaluate(() => { const c = document.getElementById('cal'); return c.scrollWidth <= c.clientWidth; })], [7, 3, true]);
+await small.click('#allMiles'); eq('one click shows all 12', await small.locator('.mile:visible').count(), 12);
+await small.close();
+check('every badge has its own picture', await app.evaluate(() => new Set([...document.querySelectorAll('.mile canvas')].map(c => c.toDataURL())).size) === 12);
+
 // last week
 await x.stop();
 const w = weekStart(new Date(), await timer.evaluate(async () => (await import('./src/core.js')).firstDay()));

@@ -1,5 +1,5 @@
 // Pixel art for the timer: a tomato for focus and a cup of tea for breaks.
-// Each sprite is a list of pixels in the order they fill in, bottom to top.
+// Each sprite is a list of pixels in the order they fill in, bottom to top. src/scene.js puts them in the window.
 
 function rng(seed) {
   return () => {
@@ -80,50 +80,6 @@ export function buildCup() {
 export const TOMATO = buildTomato();
 export const CUP = buildCup();
 
-const POP = 420; // ms a new pixel takes to land
-
-// Draws a sprite with `progress` (0 to 1) of its pixels filled in.
-export function drawArt(cv, art, progress, durationMs, { cell = 8, ghost = true, now = performance.now() } = {}) {
-  const dpr = globalThis.devicePixelRatio || 1, W = art.w * cell, H = art.h * cell;
-  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
-  const g = cv.getContext('2d');
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.clearRect(0, 0, W, H);
-  const N = art.px.length, filled = progress >= 1 ? N : Math.floor(progress * N);
-
-  if (ghost) for (let i = filled; i < N; i++) {
-    const p = art.px[i];
-    g.fillStyle = p.edge ? 'rgba(255,240,228,.10)' : 'rgba(255,240,228,.03)';
-    g.fillRect(p.x * cell + 0.5, p.y * cell + 0.5, cell - 1, cell - 1);
-  }
-
-  for (let i = 0; i < filled; i++) {
-    const p = art.px[i];
-    const since = (progress - (i + 1) / N) * durationMs;
-    let s = 1, flash = 0;
-    if (since >= 0 && since < POP) {
-      const k = since / POP;
-      s = k < 0.55 ? 0.3 + (k / 0.55) * 0.95 : 1.25 - ((k - 0.55) / 0.45) * 0.25;
-      flash = 1 - k;
-    }
-    const sz = cell * s, ox = p.x * cell + (cell - sz) / 2, oy = p.y * cell + (cell - sz) / 2;
-    g.globalAlpha = p.a ?? 1;
-    g.fillStyle = p.c;
-    g.fillRect(ox, oy, sz, sz);
-    if (flash) { g.globalAlpha = flash * 0.7; g.fillStyle = '#FFFFFF'; g.fillRect(ox, oy, sz, sz); }
-    g.globalAlpha = 1;
-  }
-
-  // The next pixel glows softly so you can see the timer is alive.
-  if (filled < N && progress > 0) {
-    const p = art.px[filled];
-    g.globalAlpha = 0.25 + 0.25 * (0.5 + 0.5 * Math.sin(now / 640));
-    g.fillStyle = p.c;
-    g.fillRect(p.x * cell, p.y * cell, cell, cell);
-    g.globalAlpha = 1;
-  }
-}
-
 // A 5 by 7 pixel font for the clock.
 const FONT = {
   0: ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
@@ -177,6 +133,13 @@ const recolour = (map, stripes) => ({ w: 24, h: 24, px: TOMATO.px.map(p => {
 }) });
 export const LOOK_ART = { classic: TOMATO, yellow: recolour(LOOK_MAPS.yellow), zebra: recolour(LOOK_MAPS.zebra, true), purple: recolour(LOOK_MAPS.purple), gold: GOLDEN };
 
+// The green leaves and the stem on top. They don't ripen.
+const CROWN_SET = new Set(Object.values(CROWN_C));
+export const isCrown = p => CROWN_SET.has(p.c);
+// Before it ripens: the same tomato in green.
+const UNRIPE_MAP = { '#5E1519': '#2F5B3C', '#FFE6DC': '#EEF7DC', '#FF9C86': '#C6E0A6', '#8E1F1E': '#54875A', '#CB3530': '#74A768', '#F24B3D': '#92C27C' };
+export const UNRIPE = recolour(UNRIPE_MAP);
+
 // A small pixel flame for the streak.
 const FLAME_ROWS = ['...r...', '..rr...', '..rYr..', '.rYYr.r', '.rYWYrr', 'rYWWWYr', 'rYWWWYr', '.rYWYr.', '..rrr..'];
 const FLAME_C = { r: '#FF5B4A', Y: '#FFC266', W: '#FFF1C9' };
@@ -187,7 +150,7 @@ export function drawSprite(g, art, ox, oy, cell, dim = false) {
   // Edges land on whole screen pixels, so no thin lines show between the squares.
   const k = globalThis.devicePixelRatio || 1, snap = v => Math.round(v * k) / k;
   for (const p of art.px) {
-    g.globalAlpha = dim ? (p.edge ? 0.14 : 0.05) : (p.a ?? 1);
+    g.globalAlpha = dim ? (p.edge ? 0.2 : 0.11) : (p.a ?? 1);
     g.fillStyle = dim ? '#FFF0E4' : p.c;
     const x = snap(ox + p.x * cell), y = snap(oy + p.y * cell);
     g.fillRect(x, y, snap(ox + (p.x + 1) * cell) - x, snap(oy + (p.y + 1) * cell) - y);

@@ -44,11 +44,8 @@ export function init(ctx) {
   C = ctx;
   const { $, save, toast, ask } = ctx;
   const q = new URLSearchParams(location.search);
-  if (q.has('welcome') && !sessionStorage.getItem('welcomeClosed')) $('welcome').hidden = false;
-  $('welcomeX').onclick = () => { $('welcome').hidden = true; sessionStorage.setItem('welcomeClosed', '1'); };
-  $('welcomeGo').onclick = () => { $('welcome').hidden = true; sessionStorage.setItem('welcomeClosed', '1'); ctx.go('timer'); };
-  // On a first install, show the setup steps from the top.
-  if (!$('welcome').hidden) $('vSettings').scrollTop = 0;
+  // In the popup the two long lists start folded, so the page stays short.
+  if (!ctx.full) document.querySelectorAll('.fold').forEach(d => { d.open = false; });
 
   /* sections */
   const saved = sessionStorage.getItem('section');
@@ -460,6 +457,7 @@ export function paint(ctx) {
   setHTML($('allow'), allowed.length
     ? allowed.map(a => `<div class="qi"><p dir="auto">${esc(allowName(a, L))}<small>${esc(t(a.until ? 'untilToday' : 'untilAlways', L))}</small></p><button class="ic" data-rma="${esc(a.k + a.v)}" aria-label="${esc(t('remove', L))}" title="${esc(t('remove', L))}">${X}</button></div>`).join('')
     : `<span class="empty">${esc(t('oNoAllow', L))}</span>`);
+  $('allowCount').textContent = allowed.length || '';
   $('allowIn').disabled = $('allowForm').querySelector('button').disabled = locked;
 
   const others = S.sites.filter(d => !BIG.includes(d));

@@ -1,17 +1,23 @@
-// Draws the toolbar icon: the tomato (or the cup on breaks) filling in with the timer.
+// Draws the toolbar icon. The tomato is green and ripens with the timer; on breaks the glass fills with tea.
+// The whole shape is always solid, so it is easy to see on a light and on a dark toolbar.
 // Pixels are box-filtered down from a large drawing so the small icon stays smooth.
-const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
-const GHOST = hex('#8C807A');
+import { CUP, UNRIPE } from './sprites.js';
 
-function render(art, filled, cell, size, dim) {
+const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+const GLASS = hex('#93857A'), EMPTY = hex('#C9BFB5');
+const isTea = p => p.y >= 11 && p.y <= 19 && p.x >= 5 && p.x <= 16;
+
+function render(art, progress, cell, size, dim) {
   const big = 24 * cell, f = big / size, px = new Float64Array(big * big * 4);
+  const filled = Math.floor(progress * art.px.length), level = progress * 9;
   art.px.forEach((p, i) => {
-    const on = i < filled;
-    const [r, g, b] = on ? hex(p.c) : GHOST;
-    const a = on ? (p.a ?? 1) * (dim ? 0.55 : 1) : p.edge ? 0.38 : 0.13;
+    if (p.a) return; // steam is too thin to see at this size
+    let c, a = 1;
+    if (art === CUP) { if (!isTea(p)) c = GLASS; else if (19 - p.y < level) c = hex(p.c); else { c = EMPTY; a = 0.45; } }
+    else c = hex(i < filled ? p.c : UNRIPE.px[i].c);
     for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) {
       const k = ((p.y * cell + y) * big + p.x * cell + x) * 4;
-      px[k] = r; px[k + 1] = g; px[k + 2] = b; px[k + 3] = a * 255;
+      px[k] = c[0]; px[k + 1] = c[1]; px[k + 2] = c[2]; px[k + 3] = a * (dim ? 0.55 : 1) * 255;
     }
   });
   const out = new Uint8ClampedArray(size * size * 4);
@@ -29,6 +35,5 @@ function render(art, filled, cell, size, dim) {
 }
 
 export function iconFor(art, progress, dim = false) {
-  const filled = progress >= 1 ? art.px.length : Math.floor(progress * art.px.length);
-  return { filled, imageData: { 16: render(art, filled, 2, 16, dim), 32: render(art, filled, 4, 32, dim) } };
+  return { 16: render(art, progress, 2, 16, dim), 32: render(art, progress, 4, 32, dim) };
 }
