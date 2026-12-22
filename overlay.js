@@ -29,26 +29,28 @@
     host.style.cssText = 'all:initial;position:fixed;z-index:2147483646;';
     root = host.attachShadow({ mode: 'closed' });
     root.innerHTML = `<style>
-      @media (prefers-reduced-motion:reduce){*{transition-property:opacity!important}}
+      @media (prefers-reduced-motion:reduce){*{transition-property:opacity!important;animation:none!important}}
       :host{all:initial}
-      .w{display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 10px;border-radius:12px;background:rgba(22,15,13,.9);color:#F8F1E9;
+      .w{display:flex;align-items:center;gap:8px;height:36px;animation:in .3s ease-out;padding:0 6px 0 10px;border-radius:12px;background:rgba(22,15,13,.9);color:#F1E8DF;
         font:600 13px/1 "Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,"Noto Sans","Geeza Pro","Noto Sans Arabic",system-ui,sans-serif;box-shadow:0 10px 30px -8px rgba(0,0,0,.55),0 0 0 1px rgba(255,236,220,.12);
-        backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);user-select:none;opacity:.88;transition:opacity .2s,transform .25s cubic-bezier(.22,1,.36,1)}
-      .w:hover{opacity:1}
+        backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);user-select:none;opacity:.92;transition:opacity .2s}
+      .w:hover,.w:focus-within{opacity:1}
+      @keyframes in{from{opacity:0;transform:translateY(4px)}}
       .w.rtl{direction:rtl;padding:0 10px 0 6px}
-      .d{width:9px;height:9px;border-radius:2px;background:var(--c);box-shadow:0 0 8px var(--c);flex:none}
-      .w.paused .d{box-shadow:none;opacity:.5}
+      .d{width:9px;height:9px;border-radius:2px;background:var(--c);flex:none;transition:background .6s}
+      .w.paused .d{opacity:.5}
       .t{font:700 14px/1 ui-monospace,"Cascadia Mono",Consolas,"SF Mono",Menlo,"Roboto Mono","Noto Sans Mono",monospace;letter-spacing:.02em;cursor:pointer;direction:ltr}
       .p{color:#BBAEA3;font-weight:600;font-size:12px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
-      .b{display:none;width:24px;height:24px;border:0;border-radius:7px;background:transparent;color:#BBAEA3;cursor:pointer;padding:0;align-items:center;justify-content:center}
-      .w:hover .b{display:inline-flex}
+      .bs{display:flex;max-width:0;margin-inline-start:-8px;opacity:0;overflow:hidden;transition:max-width .24s cubic-bezier(.22,1,.36,1),margin .24s cubic-bezier(.22,1,.36,1),opacity .2s}
+      .w:hover .bs,.w:focus-within .bs{max-width:52px;margin-inline-start:0;opacity:1}
+      .b{display:inline-flex;flex:none;width:24px;height:24px;border:0;border-radius:7px;background:transparent;color:#BBAEA3;cursor:pointer;padding:0;align-items:center;justify-content:center}
       .b:hover:not(:disabled){background:rgba(255,238,224,.1);color:#fff}
       .b:disabled{opacity:.35;cursor:not-allowed}
       .b svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-      .b:focus-visible,.t:focus-visible{outline:2px solid var(--c);outline-offset:1px}
+      .b:focus-visible,.t:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
     </style>
     <div class="w" part="w"><i class="d"></i><span class="t" tabindex="0" role="button"></span><span class="p"></span>
-      <button class="b" data-a="toggle"></button><button class="b" data-a="hide"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>`;
+      <span class="bs"><button class="b" data-a="toggle"></button><button class="b" data-a="hide"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span></div>`;
     el = root.querySelector('.w');
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-a]');

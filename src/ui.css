@@ -8,7 +8,7 @@
   --bg:#110C0B; --bg2:#1A1311;
   --card:rgba(255,238,224,.035); --card2:rgba(255,238,224,.065);
   --line:rgba(255,236,220,.08); --line2:rgba(255,236,220,.16);
-  --text:#F8F1E9; --muted:#BBAEA3; --dim:#988A80;
+  --text:#F1E8DF; --muted:#BBAEA3; --dim:#988A80;
   --tomato:#FF5B4A; --tomato2:#E2392C; --mint:#5ED3A8; --mint2:#2DB385; --gold:#FFC266;
   --acc:var(--tomato); --acc2:var(--tomato2); --on-acc:#FFFFFF;
   /* Button fill: a deeper tomato, so white text on it stays readable (4.5:1 or more). */
@@ -27,8 +27,6 @@ body{font-family:var(--font);color:var(--text);font-size:14px;line-height:1.5;-w
     radial-gradient(120% 70% at 50% -10%,color-mix(in srgb,var(--acc) 15%,transparent),transparent 62%),
     var(--bg);
   transition:background .8s var(--ease),--acc .6s var(--ease),--acc2 .6s var(--ease),--btn1 .6s var(--ease),--btn2 .6s var(--ease),--btn3 .6s var(--ease)}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.07;mix-blend-mode:overlay;z-index:0;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 body>*{position:relative;z-index:1}
 [dir=rtl] body{font-family:var(--arabic)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -41,6 +39,17 @@ input,select,textarea{font:inherit;color:inherit;caret-color:var(--acc)}
 [hidden]{display:none!important}
 .i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 canvas{image-rendering:pixelated;display:block}
+
+/* Everything is put in place before the page shows, so nothing slides or changes colour while it opens. */
+body>*{transition:opacity .16s}
+.boot>*{opacity:0}
+.boot,.boot *,.boot *::before,.boot *::after,.slides.jump::before{transition:none!important;animation-duration:0s!important}
+
+/* the highlight that slides between choices (src/motion.js) */
+.slides{position:relative}
+.slides>*{position:relative;z-index:1}
+.slides::before{content:"";position:absolute;top:0;left:0;width:var(--sw,0);height:var(--sh,0);transform:translate(var(--sx,0),var(--sy,0));opacity:var(--so,0);border-radius:10px;
+  background:rgba(255,238,224,.11);box-shadow:inset 0 0 0 1px var(--line2);transition:transform .32s var(--out),width .32s var(--out),height .32s var(--out),opacity .2s}
 
 /* buttons */
 .primary{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:54px;min-width:150px;padding:0 28px;border-radius:18px;
@@ -74,22 +83,22 @@ canvas{image-rendering:pixelated;display:block}
 
 /* stage */
 .stage{position:relative;display:grid;place-items:center}
-.stage::before{content:"";position:absolute;width:78%;aspect-ratio:1;border-radius:50%;
+.stage::before{content:"";pointer-events:none;position:absolute;width:78%;aspect-ratio:1;border-radius:50%;
   background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) calc(10% + var(--p,0) * 22%),transparent),transparent);
   filter:blur(8px);transition:background .6s}
-.stage canvas{position:relative;filter:drop-shadow(0 18px 24px rgba(0,0,0,.45))}
+.stage canvas{position:relative}
 .stage.done canvas{animation:done 1.1s var(--spring)}
 @keyframes done{30%{transform:scale(1.08) rotate(-3deg)}60%{transform:scale(.98) rotate(2deg)}}
 
 .dots{display:flex;gap:6px;justify-content:center}
 .dots i{width:9px;height:9px;border-radius:3px;background:rgba(255,238,224,.12);transition:.4s var(--spring)}
 .dots i.on{background:var(--tomato)}
-.dots i.now{background:color-mix(in srgb,var(--tomato) 45%,transparent);animation:breathe 1.8s ease-in-out infinite}
-@keyframes breathe{50%{opacity:.45}}
+.dots i.now{background:color-mix(in srgb,var(--tomato) 45%,transparent)}
+@keyframes breathe{50%{opacity:.55}}
 
 .pill{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--muted);padding:5px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
 .led{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}
-.led.on{background:var(--acc);box-shadow:0 0 10px var(--acc);animation:breathe 2.2s ease-in-out infinite}
+.led.on{background:var(--acc);box-shadow:0 0 10px var(--acc);animation:breathe 4.5s ease-in-out infinite}
 
 /* settings controls */
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px}
@@ -114,3 +123,34 @@ select.field option{background:#1A1311}
   *,*::before,*::after{animation:none!important;transition-property:opacity,color,background-color,border-color!important;transition-duration:.2s!important;scroll-behavior:auto!important}
   .toast,.toast.show{transform:translate(-50%,0)!important}
 }
+
+/* Dialogs fade in and out. */
+dialog{opacity:0;transform:translateY(8px) scale(.98);transition:opacity .16s,transform .22s var(--out),overlay .16s allow-discrete,display .16s allow-discrete}
+dialog::backdrop{opacity:0;transition:opacity .16s,overlay .16s allow-discrete,display .16s allow-discrete}
+dialog[open],dialog[open]::backdrop{opacity:1;transform:none}
+@starting-style{dialog[open]{opacity:0;transform:translateY(8px) scale(.98)}dialog[open]::backdrop{opacity:0}}
+dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
+
+/* the wait before breaking a session */
+.waitDlg{margin:auto;border:1px solid var(--line2);border-radius:22px;background:#1C1512;color:var(--text);padding:24px 22px 18px;width:min(360px,calc(100% - 28px));box-shadow:0 30px 80px -20px rgba(0,0,0,.8);text-align:center}
+.waitDlg[open]{display:flex}
+.waitDlg{flex-direction:column;align-items:center;gap:10px}
+.waitDlg::backdrop{background:rgba(5,3,2,.7);backdrop-filter:blur(3px)}
+.waitDlg h3{font-family:var(--display);font-size:20px;margin:0}
+.waitDlg small{color:var(--muted);font-size:12.5px;font-weight:600;margin-top:-4px}
+.waitDlg p{color:var(--muted);font-size:13.5px;max-width:280px}
+.waitDlg .bar{width:100%;height:5px;border-radius:3px;background:rgba(255,238,224,.09);overflow:hidden}
+.waitDlg .bar i{display:block;height:100%;background:var(--acc);transform-origin:left;animation:waitBar linear both}
+[dir=rtl] .waitDlg .bar i{transform-origin:right}
+@keyframes waitBar{from{transform:scaleX(0)}}
+.waitDlg .primary,.waitDlg .btn{width:100%}
+.waitDlg .btn{height:36px;background:none;border-color:transparent;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.waitDlg .btn:not(:disabled):hover{color:var(--text)}
+.waitDlg .btn:disabled{cursor:default;color:var(--dim)}
+
+/* choosing which page to allow, and for how long */
+.pick{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--line);text-align:start}
+.pick b{font-size:13px}
+.pick label{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+.pick input{accent-color:var(--acc);width:16px;height:16px;flex:none}
+.pick .go{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}

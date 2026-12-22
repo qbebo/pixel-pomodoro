@@ -58,6 +58,8 @@ hr{border:0;border-top:1px solid var(--line);margin:56px 0 10px}
 <li>The timer's current state.</li>
 <li>Your focus history: how many focus sessions you finished each day, for how long, and the task names you typed. About a year is kept.</li>
 <li>Quotes and come-back messages you write yourself.</li>
+<li>Pages you allow on a blocked site: their address and title, until you remove them or they expire.</li>
+<li>Your milestones, and how long you were away from the computer during a focus session, until you answer whether that time counts.</li>
 </ul>
 <p>None of this is sent to the developer or anyone else. The extension has no analytics, no tracking, no ads and no account.</p>
 
@@ -73,14 +75,14 @@ hr{border:0;border-top:1px solid var(--line);margin:56px 0 10px}
 <h2>Website access</h2>
 <p>The extension does not get access to the websites you visit when you install it. It only:</p>
 <ul>
-<li>stops the sites on your block list from loading during focus, and shows its own block page in that tab instead,</li>
+<li>stops the sites on your block list, and short video pages such as YouTube Shorts, from loading during focus (and short videos on breaks, if you choose), and shows its own block page in that tab instead. To do this it checks the addresses of your open tabs. For sites that are on your list or partly blocked, it remembers each tab's last page, in memory only, so that "Back to work" can return to it,</li>
 <li>sends alerts to ntfy.sh, when phone alerts are on.</li>
 </ul>
 <p>If you turn on the small timer in the corner of web pages, your browser asks you to allow access to websites. That access is used only to show the timer. If you enter your own ntfy server, your browser asks to allow access to that server.</p>
-<p>The extension does not read, collect or change what is on the pages you visit, your browsing history or anything you type into websites.</p>
+<p>The extension does not read, collect or change what is on the pages you visit, or anything you type into websites. It keeps no browsing history.</p>
 
 <h2>Other permissions</h2>
-<p>The extension checks whether you are using the computer (active or idle) when a break ends, so the wake-up call only rings when you are away. This check happens in your browser and is not stored or sent. Site icons in the settings come from your browser's own icon cache.</p>
+<p>The extension checks whether you are using the computer (active or idle) when a break ends, so the wake-up call only rings when you are away. During focus it also notices if you leave the computer, unless a tab is playing sound, to ask you whether that time counts. You can turn that off in the settings. These checks happen in your browser and nothing is sent. Site icons in the settings come from your browser's own icon cache.</p>
 
 <h2>Backups and deleting your data</h2>
 <p>A backup file is made only when you press "Save a backup", and it is saved on your computer. To delete your data, use "Clear progress" or "Reset all settings" in the extension's settings, or remove the extension: the browser then deletes everything it stored.</p>
@@ -99,13 +101,13 @@ hr{border:0;border-top:1px solid var(--line);margin:56px 0 10px}
 <div><b>تنبيهات الهاتف اختيارية</b><span>يُرسل نص التنبيه فقط إلى خادم ntfy الذي تختاره.</span></div>
 </div>
 <h3>ما تحفظه الإضافة</h3>
-<p>تحفظ الإضافة في مساحة تخزين الإضافات داخل متصفحك، وعلى جهازك فقط: إعداداتك، وحالة المؤقت، وسجل تركيزك (عدد الجلسات في كل يوم ومدتها وأسماء المهام التي تكتبها، لمدة سنة تقريبًا)، والاقتباسات ورسائل العودة التي تكتبها بنفسك. لا يُرسل شيء من ذلك إلى المطوّر أو إلى أي جهة أخرى، ولا توجد تحليلات أو تتبّع أو إعلانات أو حسابات.</p>
+<p>تحفظ الإضافة في مساحة تخزين الإضافات داخل متصفحك، وعلى جهازك فقط: إعداداتك، وحالة المؤقت، وسجل تركيزك (عدد الجلسات في كل يوم ومدتها وأسماء المهام التي تكتبها، لمدة سنة تقريبًا)، والاقتباسات ورسائل العودة التي تكتبها بنفسك، وعناوين الصفحات التي تسمح بها من موقع محظور وأسماؤها، وإنجازاتك، ومدة ابتعادك عن الجهاز أثناء جلسة تركيز إلى أن تجيب إن كانت تُحسب. لا يُرسل شيء من ذلك إلى المطوّر أو إلى أي جهة أخرى، ولا توجد تحليلات أو تتبّع أو إعلانات أو حسابات.</p>
 <h3>تنبيهات الهاتف (اختيارية)</h3>
 <p>تنبيهات الهاتف متوقفة افتراضيًا. إن فعّلتها، ترسل الإضافة التنبيهات إلى خدمة ntfy المجانية حتى يرن تطبيق ntfy على هاتفك. يحتوي كل تنبيه فقط على عنوان ورسالة قصيرة، واسم الموضوع العشوائي الذي أنشأته الإضافة لك، ومستوى الأولوية. تُرسل التنبيهات إلى <a href="https://ntfy.sh/">ntfy.sh</a> ما لم تكتب خادم ntfy خاصًا بك، وتنطبق سياسة خصوصية تلك الخدمة على ما تتعامل معه. من يعرف اسم موضوعك يمكنه قراءة تنبيهاتك، فلا تكتب معلومات خاصة في رسائلك، واضغط «موضوع جديد» إن ظننت أن غيرك يعرفه.</p>
 <h3>الوصول إلى المواقع</h3>
-<p>لا تحصل الإضافة على أي وصول إلى المواقع التي تزورها عند تثبيتها. هي فقط تمنع المواقع المحظورة من الفتح وقت التركيز وتعرض صفحة الحظر الخاصة بها مكانها، وترسل التنبيهات إلى ntfy.sh عند تفعيل تنبيهات الهاتف. إن فعّلت المؤقت الصغير على المواقع يطلب منك المتصفح السماح بالوصول إلى المواقع، ويُستخدم ذلك لإظهار المؤقت فقط. لا تقرأ الإضافة محتوى الصفحات التي تزورها ولا سجل تصفحك ولا ما تكتبه في المواقع.</p>
+<p>لا تحصل الإضافة على أي وصول إلى المواقع التي تزورها عند تثبيتها. هي فقط تمنع المواقع المحظورة وصفحات الفيديوهات القصيرة مثل YouTube Shorts من الفتح وقت التركيز (والفيديوهات القصيرة في الاستراحة إن اخترت ذلك) وتعرض صفحة الحظر الخاصة بها مكانها، ولأجل ذلك تراجع عناوين التبويبات المفتوحة، وتتذكر آخر صفحة في كل تبويب على المواقع المحظورة كليًا أو جزئيًا، في الذاكرة المؤقتة فقط، حتى يعيدك زر العودة إليها. وترسل التنبيهات إلى ntfy.sh عند تفعيل تنبيهات الهاتف. إن فعّلت المؤقت الصغير على المواقع يطلب منك المتصفح السماح بالوصول إلى المواقع، ويُستخدم ذلك لإظهار المؤقت فقط. لا تقرأ الإضافة محتوى الصفحات التي تزورها ولا ما تكتبه في المواقع، ولا تحتفظ بسجل تصفح.</p>
 <h3>أذونات أخرى</h3>
-<p>تتحقق الإضافة من أنك تستخدم الجهاز أو لا عند نهاية الاستراحة، حتى يرن نداء الإيقاظ فقط حين تكون بعيدًا. يتم ذلك داخل متصفحك ولا يُحفظ ولا يُرسل.</p>
+<p>تتحقق الإضافة من أنك تستخدم الجهاز أو لا عند نهاية الاستراحة، حتى يرن نداء الإيقاظ فقط حين تكون بعيدًا. وتلاحظ أيضًا إن تركت الجهاز وقت التركيز، إلا إذا كان تبويب يشغّل صوتًا، لتسألك إن كان هذا الوقت يُحسب، ويمكنك إيقاف ذلك من الإعدادات. يتم كل ذلك داخل متصفحك ولا يُرسل شيء.</p>
 <h3>النسخ الاحتياطية وحذف بياناتك</h3>
 <p>لا يُنشأ ملف النسخة الاحتياطية إلا عندما تضغط «احفظ نسخة»، ويُحفظ على جهازك. لحذف بياناتك استخدم «مسح التقدّم» أو «إعادة كل الإعدادات»، أو احذف الإضافة فيحذف المتصفح كل ما خزّنته.</p>
 <h3>التغييرات والتواصل</h3>

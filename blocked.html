@@ -12,19 +12,21 @@ main{width:min(720px,100%);display:flex;flex-direction:column;align-items:center
 [dir=rtl] .mini{padding:12px 14px 12px 20px}
 .mini .tx{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .mini .tx span{font-size:12.5px;color:var(--muted);font-weight:600}
-blockquote{max-width:640px;animation:rise .9s var(--ease) both}
+blockquote{max-width:640px;animation:rise .5s var(--ease) both}
 blockquote p{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;font-size:clamp(26px,4vw,40px);line-height:1.28;letter-spacing:-.01em;text-wrap:balance}
 blockquote p.ar{font-family:"Sakkal Majalla","Traditional Arabic","Amiri","Noto Naskh Arabic","Geeza Pro","Segoe UI",serif;font-size:clamp(32px,5vw,50px);line-height:1.35}
 blockquote footer{margin-top:16px;color:var(--dim);font-size:14px;font-weight:600;letter-spacing:.04em}
 blockquote footer::before{content:"— "}
 .mark{font-family:Georgia,serif;font-size:90px;line-height:.5;color:var(--acc);opacity:.6;height:34px}
 .actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.pick{width:min(420px,100%);margin-top:-14px}
 .sub{color:var(--muted);font-size:14px;max-width:440px}
 h1{font-family:var(--display);font-size:clamp(26px,4vw,36px);letter-spacing:-.02em}
-@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+#openView,#open,.pick{animation:rise .35s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
 </style>
 </head>
-<body>
+<body class="boot">
 <main>
   <span class="pill"><i class="led on" id="led"></i><span id="tag"></span></span>
 
@@ -44,8 +46,11 @@ h1{font-family:var(--display);font-size:clamp(26px,4vw,36px);letter-spacing:-.02
   <div class="actions">
     <button class="primary" id="back" data-i18n="backToWork"></button>
     <button class="btn" id="another" data-i18n="newQuote"></button>
+    <button class="btn" id="allowBtn" data-i18n="allowThis" hidden></button>
     <button class="primary" id="open" hidden></button>
   </div>
+  <div class="pick" id="pick" hidden></div>
+  <p class="sub" id="allowNo" data-i18n="allowStrict" hidden></p>
 </main>
 <script type="module" src="blocked.js"></script>
 </body>

@@ -1,21 +1,26 @@
 // The Timer tab: the pixel tomato, the clock, the controls and today's goal.
-import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy } from './core.js';
-import { t, fmtSpent } from './i18n.js';
-import { TOMATO, CUP, FLAME, drawArt, drawDigits, drawSprite, prep } from './sprites.js';
+import { timeLeft, progress, phaseDuration, isBlocking, isLocked, fmtClock, sumDays, streaks, todayKey, normDomain, coveredBy, PARTS, canAddTime, canFlow, breakIdea, breath, restPic, lookOf, weekStart, weekSum } from './core.js';
+import { t, tList, fmtSpent, fmtPomos } from './i18n.js';
+import { LOOK_ART, FLAME, drawArt, drawDigits, drawSprite, prep } from './sprites.js';
+import { still, squares } from './motion.js';
+import { drawBreath } from './breathe.js';
 import { pickQuote, isArabic } from './quotes.js';
 
-let C, lastDigits = '', lastPhase = null, wasRunning = false, quote = null, here = '', lastArt = '';
-const still = matchMedia('(prefers-reduced-motion: reduce)');
+let C, notice = null, flowTimer, flowClosed = 0, lastDigits = '', lastPhase = null, wasRunning = false, quote = null, here = '', lastArt = '';
 
 export function init(ctx) {
   C = ctx;
   const { $, send } = ctx;
   drawSprite(prep($('flame'), 14, 18), FLAME, 0, 0, 2);
-  $('quote').hidden = !ctx.full;
 
   $('main').onclick = () => send(C.ST.status === 'running' ? 'pause' : 'start');
-  $('reset').onclick = () => send('reset');
-  $('skip').onclick = () => send('skip');
+  // Leaving a focus session early may ask for a short wait first.
+  $('reset').onclick = async () => { if (await ctx.wait()) send('reset', 'waited'); };
+  $('skip').onclick = async () => { if (await ctx.wait()) send('skip', 'waited'); };
+  $('more').onclick = () => send('more');
+  // Another minute of breathing, whenever you want one.
+  $('again').onclick = () => { roundAt = restGone(); draw(); };
+  $('noticeX').onclick = () => { if (notice) notice.close(); };
   $('phases').onclick = e => { const b = e.target.closest('[data-p]'); if (b && !b.disabled) send('phase', b.dataset.p); };
   $('toGarden').onclick = () => ctx.go('garden');
 
@@ -39,13 +44,90 @@ export function init(ctx) {
     C.save({ sites: [...before.filter(x => !x.endsWith('.' + d)), d] }, { undo: { label: t('oAdded', C.L, { d }), fn: () => C.save({ sites: before }, { toast: false }) } });
   };
 
+  if (ctx.full) addEventListener('resize', () => { if (C.S && !$('vTimer').hidden) { fit(); draw(); } });
   requestAnimationFrame(frame);
+}
+
+// On the full page the tomato and the digits take the room that is left, so nothing needs scrolling.
+const wide = matchMedia('(min-width:900px) and (max-height:1040px)');
+let cell = 6, digit = 5;
+function fit() {
+  if (!C.full) return;
+  const { $ } = C, view = $('vTimer'), top = document.querySelector('.top').offsetHeight;
+  document.body.style.setProperty('--top', top + 'px');
+  const size = (room, max) => Math.max(5, Math.min(max, Math.floor(room / 24)));
+  digit = wide.matches ? innerHeight < 560 ? 8 : innerHeight < 680 ? 10 : 12 : innerHeight > 1040 ? 10 : 8;
+  if (wide.matches) {
+    const notice = $('notice').hidden ? 0 : $('notice').offsetHeight + 14;
+    cell = size(innerHeight - top - notice - Math.max($('quote').offsetHeight, $('rest').offsetHeight, $('foot').offsetHeight) - 60, 17);
+  } else {
+    // One column: what everything else needs, measured without the tomato.
+    const gap = parseFloat(getComputedStyle(view).rowGap) || 0, rest = [...view.children].filter(e => !e.hidden && e.id !== 'stage');
+    cell = size(innerHeight - top - 48 - rest.reduce((a, e) => a + e.offsetHeight + gap, 0), 18);
+  }
+  lastArt = lastDigits = '';
+}
+
+// One short note at a time at the top of the Timer tab, and never while you are focusing.
+function pickNotice() {
+  const { S, ST, STATS, X, L } = C, now = Date.now();
+  if (X.away && X.away.gone && now - X.away.since < 12 * 3600000) return {
+    id: 'away', text: t('awCard', L, { m: Math.round(X.away.gone / 60000) }),
+    acts: [[t('awYes', L), () => C.send('away', 'keep')], [t('awNo', L), () => C.send('away', 'drop')]],
+    close: () => C.send('away', 'keep')
+  };
+  if (ST.phase === 'focus' && ST.status !== 'idle') return null;
+  if (canFlow(ST, now) && flowClosed !== ST.sid) {
+    clearTimeout(flowTimer);
+    flowTimer = setTimeout(() => paint(C), ST.doneAt + 120500 - now);
+    return { id: 'flow' + ST.sid, text: t('flowT', L), acts: [[t('flowBtn', L), () => C.send('flow')]], close: () => { flowClosed = ST.sid; paint(C); } };
+  }
+  // Last week in one line, on the first days of a new week.
+  const week = weekStart(), wk = 'recap' + todayKey(week), prev = new Date(week), prev2 = new Date(week);
+  prev.setDate(prev.getDate() - 7); prev2.setDate(prev2.getDate() - 14);
+  const a = weekSum(STATS, prev), b = weekSum(STATS, prev2);
+  if (a.n && !X.seen[wk] && now - (X.seen['shown' + wk] || now) < 2 * 864e5) {
+    if (!X.seen['shown' + wk]) C.seen('shown' + wk);
+    const day = a.best.day.toLocaleDateString(L === 'ar' ? 'ar-EG-u-nu-latn' : undefined, { weekday: 'long' });
+    return {
+      id: wk, close: () => C.seen(wk), acts: [[t('gotIt', L), () => C.seen(wk)]],
+      text: [t('rcT', L, { p: fmtPomos(a.n, L), h: fmtSpent(a.ms, L) }), a.gold ? t('rcGold', L, { n: a.gold }) : '', t('rcBest', L, { d: day, n: a.best.n }), b.n && a.n > b.n ? t('rcUp', L, { n: a.n - b.n }) : ''].filter(Boolean).join(' ')
+    };
+  }
+  const nl = X.newLook;
+  if (nl && LOOK_ART[nl.look] && S.look !== nl.look && now - (nl.shown || now) < 864e5) {
+    if (!nl.shown) { nl.shown = now; chrome.storage.local.set({ newLook: nl }); }
+    const off = () => chrome.storage.local.remove('newLook');
+    return { id: 'look' + nl.look, text: t('ntLook', L, { l: t('look_' + nl.look, L) }), acts: [[t('ntTry', L), () => { off(); C.save({ look: nl.look }); }]], close: off };
+  }
+  if (S.block && !S.parts.length && !X.seen.parts) return {
+    id: 'parts', text: t('ntParts', L),
+    acts: [[t('ntPartsOn', L), () => { C.seen('parts'); C.save({ parts: Object.keys(PARTS) }); }]],
+    close: () => C.seen('parts')
+  };
+  return null;
+}
+
+function paintNotice() {
+  const { $, L } = C, n = pickNotice(), key = n ? n.id + L + n.text : '';
+  notice = n;
+  $('notice').hidden = !n;
+  if (!n || $('notice').dataset.key === key) return;
+  $('notice').dataset.key = key;
+  $('noticeT').textContent = n.text;
+  $('noticeActs').replaceChildren(...n.acts.map(([label], i) => {
+    const b = document.createElement('button');
+    b.className = 'btn sm' + (i ? '' : ' solid'); b.textContent = label;
+    b.onclick = () => notice && notice.acts[i][1]();
+    return b;
+  }));
 }
 
 export function paint(ctx) {
   const { $, S, ST, STATS, L } = ctx;
   const idle = ST.status === 'idle', running = ST.status === 'running', locked = isLocked(S, ST);
 
+  paintNotice();
   const order = ['focus', 'short', 'long'];
   $('phases').style.setProperty('--i', order.indexOf(ST.phase));
   $('phases').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.p === ST.phase); b.disabled = !idle; });
@@ -57,13 +139,20 @@ export function paint(ctx) {
   $('strict').hidden = !locked;
 
   const isFocus = ST.phase === 'focus';
+  $('more').hidden = !canAddTime(S, ST);
+  // On a break the lines under the tomato say how to rest, where the quote is during focus.
+  $('rest').hidden = isFocus;
+  if (isFocus || idle || roundAt > restGone() + 1000) roundAt = 0; // a new break starts from its own first breath
+  const i = breakIdea(ST, tList('ideas', L));
+  $('idea').textContent = idle ? t('breakPlan', L, { i: L === 'en' ? i[0].toLowerCase() + i.slice(1) : i }) : i;
+  $('task').placeholder = t(isFocus ? 'taskPh' : 'taskNextPh', L);
+  $('quote').hidden = !ctx.full || !isFocus;
   $('label').textContent = ST.status === 'paused' ? t('paused', L) : running ? t(isFocus ? 'focusing' : 'onBreak', L) : t(isFocus ? 'readyFocus' : 'readyBreak', L);
   $('led').className = 'led' + (running ? ' on' : '');
 
   // One square per session until the long break.
   const done = ST.cycle % S.interval;
-  $('dots').innerHTML = Array.from({ length: S.interval }, (_, i) =>
-    `<i class="${i < done || (ST.phase === 'long' && i < S.interval) ? 'on' : i === done && isFocus && !idle ? 'now' : ''}"></i>`).join('');
+  squares($('dots'), S.interval, i => i < done || ST.phase === 'long' ? 'on' : i === done && isFocus && !idle ? 'now' : '');
   $('dots').title = t('session', L, { n: Math.min(done + 1, S.interval), m: S.interval });
 
   const task = $('task');
@@ -74,14 +163,14 @@ export function paint(ctx) {
   $('todayN').textContent = golden ? t('goalDone', L) : t('goalOf', L, { n: today.n, m: S.goal });
   $('todayT').textContent = t('today', L) + ' · ' + fmtSpent(today.ms, L);
   $('gbar').className = 'gbar' + (golden ? ' gold' : '');
-  $('gbar').innerHTML = Array.from({ length: S.goal }, (_, i) => `<i class="${i < today.n ? 'on' : ''}"></i>`).join('');
+  squares($('gbar'), S.goal, i => i < today.n ? 'on' : '');
   const sk = streaks(STATS);
   $('streak').className = 'streak' + (sk.cur ? '' : ' zero');
   $('streakN').textContent = sk.cur;
   $('streak').title = t('streakTip', L, { d: sk.cur });
 
   const blocking = isBlocking(S, ST);
-  $('blk').textContent = !S.block ? t('blockingOff', L) : blocking ? t('blockingOn', L, { n: S.sites.length }) : !isFocus && !idle ? t('breakOpen', L) : t('blockingIdle', L);
+  $('blk').textContent = !S.block ? t('blockingOff', L) : blocking && !isFocus ? t('breakCalm', L) : blocking ? S.sites.length ? t('blockingOn', L, { n: S.sites.length }) : t('blockingParts', L) : !isFocus && !idle ? t('breakOpen', L) : t('blockingIdle', L);
   $('blkLed').className = 'led' + (blocking ? ' on' : '');
   const canBlock = here && !coveredBy(S.sites, here);
   $('blockThis').hidden = !canBlock;
@@ -100,11 +189,14 @@ export function paint(ctx) {
   }
   lastPhase = ST.phase; wasRunning = running;
   lastDigits = ''; lastArt = '';
+  fit();
   draw(); // right away, so the layout never waits for the next animation frame
 }
 
-function frame() {
-  draw();
+// 30 pictures a second are plenty for slow pixels, and half the work for the battery.
+let drawn = 0;
+function frame(now) {
+  if (now - drawn > 30) { drawn = now; draw(); }
   requestAnimationFrame(frame);
 }
 
@@ -116,20 +208,45 @@ function draw() {
       const dur = ST.duration || phaseDuration(ST.phase, S), p = progress(ST, S, now);
       // While running, the newest pixels pop in and the next one glows, so draw every frame.
       // Otherwise the picture doesn't change: draw it once, not 60 times a second.
-      const key = ST.phase + ST.status + p.toFixed(4) + (C.full ? 'f' : 'p');
-      if ((ST.status === 'running' && !still.matches) || key !== lastArt) {
-        drawArt($('art'), ST.phase === 'focus' ? TOMATO : CUP, p, dur, { cell: C.full ? 12 : 6, now: still.matches ? 0 : performance.now() });
+      const key = ST.phase + ST.status + p.toFixed(4) + cell;
+      if (ST.phase !== 'focus') drawRest(dur, p);
+      else if ((ST.status === 'running' && !still.matches) || key !== lastArt) {
+        drawArt($('art'), LOOK_ART[lookOf(S, C.STATS, C.EARNED)], p, dur, { cell, now: still.matches ? 0 : performance.now() });
         $('stage').style.setProperty('--p', p.toFixed(3));
         lastArt = key;
       }
       if (txt !== lastDigits) {
         $('time').setAttribute('aria-label', txt);
-        drawDigits($('time'), txt, getComputedStyle(document.body).getPropertyValue('--text').trim() || '#F8F1E9', C.full ? 8 : 5);
+        drawDigits($('time'), txt, getComputedStyle(document.body).getPropertyValue('--text').trim() || '#F8F1E9', digit);
         lastDigits = txt;
         setTitle();
       }
     }
   }
+}
+
+// The break: a minute of breathing with the tomato, then what to do away from the screen.
+let roundAt = 0;
+const restGone = () => { const d = C.ST.duration || phaseDuration(C.ST.phase, C.S); return d - timeLeft(C.ST, C.S); };
+function drawRest(dur, p) {
+  const { $, ST, L } = C, idle = ST.status === 'idle', gone = restGone() - roundAt;
+  const a = breath(gone, roundAt ? 150000 : dur), guide = !idle && a.guide;
+  $('rest').classList.toggle('guiding', guide);
+  $('then').inert = guide;
+  $('again').hidden = idle || dur - restGone() < 20000;
+  if (guide) {
+    const word = t(a.inn ? 'breathIn' : 'breathOut', L);
+    if ($('breath').textContent !== word) $('breath').textContent = word;
+    $('breath').style.opacity = a.show;
+    squares($('pips'), a.of, i => i < a.second ? 'on' : '');
+  }
+  const air = idle ? 0.3 : still.matches ? 0.6 : a.air;
+  const pic = restPic(ST), key = pic + ST.phase + ST.status + p.toFixed(3) + cell + air.toFixed(3);
+  if (key === lastArt) return;
+  lastArt = key;
+  // With reduced motion, and before a break starts, the picture holds still.
+  drawBreath($('art'), 24 * cell, pic, idle || still.matches ? { air, gone: p, out: 0.5, show: pic === 'cup' ? 0.5 : 0 } : { air, gone: p, out: a.out, show: a.inn ? 0 : guide ? a.show : pic === 'cup' ? a.show * 0.5 : 0 });
+  $('stage').style.setProperty('--p', p.toFixed(3));
 }
 
 // The tab title counts down too, so you can see it from other tabs. A timer keeps it

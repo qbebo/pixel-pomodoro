@@ -1,6 +1,6 @@
 # Retention: daily reminder, milestones and tomato looks, weekly recap
 
-Status: draft, waiting for approval.
+Status: approved on 21 December 2026 and built in 1.4.0.
 
 ## Why
 
