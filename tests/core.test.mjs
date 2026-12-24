@@ -1,4 +1,7 @@
+import fs from 'fs';
+import path from 'path';
 import { check, eq, done } from './lib.mjs';
+import { copies } from '../tools/build_site.mjs';
 import { t, tList, fmtPomos } from '../src/i18n.js';
 import { allowFor, allowRegex, blockHit, blockRules, needsWait, breath, loosens, freshDay, recentTasks, dayTime, breakAct, DEFAULT_SETTINGS } from '../src/core.js';
 const kinds = u => allowFor(u).map(a => a.k + ':' + a.v);
@@ -58,6 +61,9 @@ eq('the guide lasts a minute, or whole breaths of a very short break', [breath(5
   for (const L of ['en', 'ar']) for (const a of ['stretch', 'walk', 'water', 'eyes', 'snack', 'tea']) check(`${L}: words for ${a}`, tList('say_' + a, L).length === 3 && !t('do_' + a, L).startsWith('do_'));
   eq('the light outside', [4, 6, 12, 17, 19, 23].map(h => dayTime(h)), ['night', 'morning', 'day', 'evening', 'night', 'night']);
 }
+
+// the home page draws with its own copy of the drawing code
+for (const [file, text] of copies()) check(`${path.basename(file)} of the home page is the same as in src (if not: node tools/build_site.mjs)`, fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') === text);
 
 // words that change with the number
 eq('one day, two days', [t('left_streak', 'en', { n: 1 }), t('left_streak', 'en', { n: 2 })], ['1 day to go', '2 days to go']);

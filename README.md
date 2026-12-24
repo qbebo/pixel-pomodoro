@@ -3,6 +3,9 @@
 A Pomodoro timer for Chrome, Brave and Edge. A pixel tomato ripens on its vine, one pixel at a time, while you focus,
 and a glass of tea fills up during breaks. Distracting sites are blocked during focus and open again on breaks.
 
+Home page: https://qbebo.github.io/pixel-pomodoro/ (Arabic, `docs/index.html`).
+Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/pixel-pomodoro/clldjmaekbgmgocdkjfjlldlmcakggkf).
+
 ## Features
 - Focus, short break and long break, with your own lengths and the long break every N sessions
 - Blocks Facebook, Instagram, TikTok, X, Snapchat, Reddit, Pinterest and Threads by default. YouTube is not blocked unless you add it.
