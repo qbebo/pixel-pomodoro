@@ -1,2 +1,209 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Pixel Pomodoro</title><meta http-equiv="refresh" content="0; url=privacy.html"><link rel="canonical" href="privacy.html"></head><body><a href="privacy.html">Pixel Pomodoro privacy policy</a></body></html>
+<html lang="ar" dir="rtl" data-on="laptop">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بيكسل بومودورو (Pixel Pomodoro): مؤقت مذاكرة بيقفل إنستجرام</title>
+<meta name="description" content="إضافة مجانية لكروم على اللابتوب. بتعدّ 25 دقيقة مذاكرة، وبتقفل إنستجرام وتيك توك، وفيها طماطمة بتستوي كل ما تركّز.">
+<link rel="canonical" href="https://qbebo.github.io/pixel-pomodoro/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://qbebo.github.io/pixel-pomodoro/">
+<meta property="og:title" content="ذاكر 25 دقيقة، وأنا أستوي">
+<meta property="og:description" content="إضافة مجانية لكروم: بتعدّ وقتك، وبتقفل إنستجرام وتيك توك لحد ما تخلّص.">
+<meta property="og:image" content="https://qbebo.github.io/pixel-pomodoro/site/preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="ar_EG">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2A4F63">
+<link rel="icon" href="site/icon.png">
+<link rel="preload" href="site/fonts/handjet-ar.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/fonts/cairo-ar.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/fonts/handjet-la.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/fonts/cairo-la.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="site/page.js"><link rel="modulepreload" href="site/tomato.js"><link rel="modulepreload" href="site/art/scene.js"><link rel="modulepreload" href="site/art/sprites.js"><link rel="modulepreload" href="site/art/garden-art.js">
+<link rel="stylesheet" href="site/page.css">
+<script>
+// Phone, laptop, or a laptop browser that can't use Chrome extensions: the page asks each for something else.
+(function(d,n){var u=n.userAgent,p=/Android|iPhone|iPad|iPod|Mobile/i.test(u)||(n.platform==='MacIntel'&&n.maxTouchPoints>1);d.dataset.on=p?'phone':/Chrome\//.test(u)?'laptop':'other';d.classList.add('js');
+// The words wait for their letters, a second at most, so they never jump.
+if(document.fonts&&document.fonts.load){var f=document.fonts,go=function(){d.classList.remove('wait')};d.classList.add('wait');setTimeout(go,1100);Promise.all([f.load('800 1em Handjet','ذ2'),f.load('500 1em Cairo','ذC')]).then(go,go)}})(document.documentElement,navigator)
+</script>
+<script type="module" src="site/page.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-puzzle" viewBox="0 0 12 12"><path d="M4 0h2v1h-2zM3 1h4v1h-4zM3 2h4v1h-4zM0 3h9v1h-9zM0 4h9v1h-9zM0 5h9v1h-9zM10 5h1v1h-1zM0 6h12v1h-12zM0 7h12v1h-12zM0 8h9v1h-9zM10 8h1v1h-1zM0 9h9v1h-9zM0 10h9v1h-9zM0 11h9v1h-9z"/></symbol>
+<symbol id="i-chat" viewBox="0 0 12 12"><path d="M2 0h8v1h-8zM1 1h10v1h-10zM0 2h12v1h-12zM0 3h3v1h-3zM4 3h2v1h-2zM7 3h2v1h-2zM10 3h2v1h-2zM0 4h12v1h-12zM0 5h12v1h-12zM0 6h12v1h-12zM1 7h10v1h-10zM2 8h8v1h-8zM2 9h2v1h-2zM1 10h2v1h-2zM1 11h1v1h-1z"/></symbol>
+<symbol id="i-share" viewBox="0 0 12 12"><path d="M5 0h2v1h-2zM4 1h4v1h-4zM3 2h6v1h-6zM2 3h2v1h-2zM5 3h2v1h-2zM8 3h2v1h-2zM5 4h2v1h-2zM5 5h2v1h-2zM0 6h2v1h-2zM5 6h2v1h-2zM10 6h2v1h-2zM0 7h2v1h-2zM5 7h2v1h-2zM10 7h2v1h-2zM0 8h2v1h-2zM10 8h2v1h-2zM0 9h2v1h-2zM10 9h2v1h-2zM0 10h12v1h-12zM0 11h12v1h-12z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 12 12"><path d="M0 0h8v1h-8zM0 1h8v1h-8zM0 2h2v1h-2zM6 2h2v1h-2zM0 3h2v1h-2zM4 3h8v1h-8zM0 4h2v1h-2zM4 4h8v1h-8zM0 5h2v1h-2zM4 5h2v1h-2zM10 5h2v1h-2zM0 6h2v1h-2zM4 6h2v1h-2zM10 6h2v1h-2zM0 7h6v1h-6zM10 7h2v1h-2zM0 8h6v1h-6zM10 8h2v1h-2zM4 9h2v1h-2zM10 9h2v1h-2zM4 10h8v1h-8zM4 11h8v1h-8z"/></symbol>
+<symbol id="i-check" viewBox="0 0 12 12"><path d="M10 1h2v1h-2zM9 2h3v1h-3zM8 3h3v1h-3zM7 4h3v1h-3zM0 5h2v1h-2zM6 5h3v1h-3zM0 6h3v1h-3zM5 6h3v1h-3zM1 7h6v1h-6zM2 8h4v1h-4zM3 9h2v1h-2z"/></symbol>
+<symbol id="i-laptop" viewBox="0 0 12 12"><path d="M1 1h10v1h-10zM1 2h10v1h-10zM1 3h2v1h-2zM9 3h2v1h-2zM1 4h2v1h-2zM9 4h2v1h-2zM1 5h2v1h-2zM9 5h2v1h-2zM1 6h2v1h-2zM9 6h2v1h-2zM1 7h10v1h-10zM0 9h12v1h-12zM0 10h12v1h-12z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 12 12"><path d="M5 0h2v1h-2zM5 1h2v1h-2zM5 2h2v1h-2zM5 3h2v1h-2zM5 4h2v1h-2zM0 5h2v1h-2zM5 5h2v1h-2zM10 5h2v1h-2zM0 6h3v1h-3zM5 6h2v1h-2zM9 6h3v1h-3zM1 7h3v1h-3zM5 7h2v1h-2zM8 7h3v1h-3zM2 8h8v1h-8zM3 9h6v1h-6zM4 10h4v1h-4zM5 11h2v1h-2z"/></symbol>
+<symbol id="i-sound" viewBox="0 0 12 12"><path d="M6 0h1v1h-1zM5 1h2v1h-2zM9 1h1v1h-1zM4 2h3v1h-3zM10 2h1v1h-1zM0 3h7v1h-7zM8 3h1v1h-1zM11 3h1v1h-1zM0 4h7v1h-7zM9 4h1v1h-1zM11 4h1v1h-1zM0 5h7v1h-7zM9 5h1v1h-1zM11 5h1v1h-1zM0 6h7v1h-7zM9 6h1v1h-1zM11 6h1v1h-1zM0 7h7v1h-7zM9 7h1v1h-1zM11 7h1v1h-1zM0 8h7v1h-7zM8 8h1v1h-1zM11 8h1v1h-1zM4 9h3v1h-3zM10 9h1v1h-1zM5 10h2v1h-2zM9 10h1v1h-1zM6 11h1v1h-1z"/></symbol>
+<symbol id="i-mail" viewBox="0 0 12 12"><path d="M0 1h12v1h-12zM0 2h12v1h-12zM0 3h3v1h-3zM9 3h3v1h-3zM0 4h4v1h-4zM8 4h4v1h-4zM0 5h2v1h-2zM3 5h2v1h-2zM7 5h2v1h-2zM10 5h2v1h-2zM0 6h2v1h-2zM4 6h4v1h-4zM10 6h2v1h-2zM0 7h2v1h-2zM5 7h2v1h-2zM10 7h2v1h-2zM0 8h2v1h-2zM10 8h2v1h-2zM0 9h12v1h-12zM0 10h12v1h-12z"/></symbol>
+</defs></svg>
+
+<main id="house">
+
+<!-- ============ midday: what it is ============ -->
+<section class="room hero" id="top" data-sky="day" data-pose="hello">
+  <canvas class="view" aria-hidden="true"></canvas>
+  <div class="in">
+    <p class="brand"><img src="site/icon.png" alt="" width="40" height="40"> بيكسل بومودورو</p>
+    <div class="words">
+      <h1>ذاكر 25&nbsp;دقيقة، <br>وأنا أستوي.</h1>
+      <p class="lead">إضافة مجانية لكروم على اللابتوب: بعدّ وقتك، وبقفل إنستجرام وتيك توك لحد ما تخلّص.</p>
+      <div class="get" id="get1">
+        <a class="go" data-get href="https://chromewebstore.google.com/detail/pixel-pomodoro/clldjmaekbgmgocdkjfjlldlmcakggkf?utm_source=site"><span class="laptop">أضفها لكروم مجانًا</span><span class="phone">ابعتها للابتوب بتاعك</span><span class="other">افتحها في كروم</span></a>
+        <p class="note"><span class="laptop">من غير حساب. شغالة على Chrome و Brave و Edge.</span><span class="phone">بتشتغل على كروم في اللابتوب، مش الموبايل.</span><span class="other">محتاجة Chrome أو Brave أو Edge على نفس الجهاز.</span></p>
+      </div>
+    </div>
+    <div class="stage">
+      <p class="say" role="status">انزل لتحت. كل ما تنزل، هستوي شوية.</p>
+      <i class="spot"><img src="site/tomato.webp" alt="طماطمة مجسّمة خضرا بتشاور لك" width="800" height="600"></i>
+    </div>
+  </div>
+  <div class="sill" aria-hidden="true"></div>
+</section>
+
+<!-- ============ late afternoon: one button ============ -->
+<section class="room" id="session" data-sky="evening" data-pose="down">
+  <canvas class="view" aria-hidden="true"></canvas>
+  <div class="in">
+    <div class="words">
+      <h2>دوس ابدأ، والباقي عليّا.</h2>
+      <p>25 دقيقة مذاكرة، وبعدها 5 راحة. كل دقيقة بتعدّي، حتة مني بتستوي.</p>
+    </div>
+    <div class="stage demo">
+      <div class="who"><p class="say" role="status">بيتي جنب شريط العنوان. دوس ابدأ!</p><i class="spot"></i></div>
+      <div class="win">
+        <div class="top"><span class="addr">المذاكرة / الفصل الرابع</span><svg class="ic"><use href="#i-puzzle"/></svg><span class="pin"><img src="site/icon.png" alt="" width="24" height="24"><b id="badge">25</b></span></div>
+        <div class="desk"><div class="paper" aria-hidden="true"><b>الفصل الرابع</b><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="pop" id="pop1"><canvas class="art" id="art1" role="img" aria-label="شباك بيكسل فيه طماطمة على الغصن بتستوي"></canvas><canvas class="time" id="time1" role="timer" aria-label="25:00"></canvas><p class="lbl"><i class="led"></i><span id="lbl1">وقت التركيز</span></p><button class="ext" id="start">ابدأ</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="sill" aria-hidden="true"></div>
+</section>
+
+<!-- ============ dusk: the sites that pull you ============ -->
+<section class="room" id="block" data-sky="short" data-light="evening" data-pose="sly">
+  <canvas class="view" aria-hidden="true"></canvas>
+  <div class="in">
+    <div class="words">
+      <h2>إيدك راحت لإنستجرام؟ هتلاقيني أنا.</h2>
+      <p>المواقع اللي بتلهيك بتتقفل طول الجلسة، وبترجع في البريك. وشرح الدرس على يوتيوب بيفضل مفتوح.</p>
+      <div class="pick" role="group" aria-label="جرّب تفتح موقع"><button data-site="instagram.com">إنستجرام</button><button data-site="tiktok.com">تيك توك</button><button data-site="youtube.com/shorts">Shorts</button><button data-site="youtube.com/watch">شرح الدرس</button></div>
+    </div>
+    <div class="stage demo">
+      <div class="who"><p class="say" role="status">الجلسة شغالة. ورّيني هتفتح إيه.</p><i class="spot"></i></div>
+      <div class="win" id="win2" data-show="work">
+        <div class="top"><span class="addr" id="addr2">المذاكرة / الفصل الرابع</span><svg class="ic"><use href="#i-puzzle"/></svg><span class="pin"><img src="site/icon.png" alt="" width="24" height="24"><b id="badge2">12</b></span></div>
+        <div class="desk">
+          <div class="paper" data-is="work" aria-hidden="true"><b>الفصل الرابع</b><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="shut" data-is="blocked"><span class="pill"><i class="led"></i><span id="tag2">instagram.com محظور وقت التركيز</span></span><canvas class="art" id="art2" aria-hidden="true"></canvas><canvas class="time" id="time2" aria-hidden="true"></canvas><p class="small">متبقية في جلسة التركيز</p><p class="quote">فتحت هذه الصفحة بحكم العادة. أغلقها بقرارك.</p><button class="ext" id="back2">عُد إلى عملك</button></div>
+          <div class="lesson" data-is="lesson" aria-hidden="true"><canvas id="board"></canvas><b>شرح الفصل الرابع كامل</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="sill" aria-hidden="true"></div>
+</section>
+
+<!-- ============ night: the break ============ -->
+<section class="room" id="rest" data-sky="night" data-pose="calm">
+  <canvas class="view" aria-hidden="true"></canvas>
+  <div class="in">
+    <div class="words">
+      <h2>البريك 5 دقايق. قوم معايا.</h2>
+      <p>بدل ما الموبايل ياخد البريك كله، بقترح عليك حاجة وبعملها معاك. ولو نمت، بنادي عليك لحد ما ترجع.</p>
+      <div class="pick" role="group" aria-label="اختار حاجة تعملها في البريك"><button data-act="water" aria-pressed="true">نشرب مية</button><button data-act="stretch">نتمدد</button><button data-act="walk">نتمشى</button><button data-act="eyes">نريّح عينينا</button><button class="plain" id="nap"><svg class="ic"><use href="#i-sound"/></svg> نام، وشوف هعمل إيه</button></div>
+    </div>
+    <div class="stage demo">
+      <div class="who"><p class="say" role="status">كوباية مية الأول؟</p><i class="spot"></i></div>
+      <div class="win" id="win3">
+        <div class="top"><span class="addr">بيكسل بومودورو</span><svg class="ic"><use href="#i-puzzle"/></svg><span class="pin"><img src="site/icon.png" alt="" width="24" height="24"><b class="mint">4</b></span></div>
+        <div class="desk dark"><div class="shut" id="shut3"><canvas class="art" id="art3" role="img" aria-label="طماطمة بيكسل بتعمل اللي اخترته في البريك"></canvas><p class="line" id="line3">حان وقت الماء. بالهناء!</p><canvas class="time" id="time3" aria-hidden="true"></canvas><p class="small" id="small3">متبقية في استراحتك</p><button class="ext mint" id="did">فعلتها!</button></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="sill" aria-hidden="true"></div>
+</section>
+
+<!-- ============ dawn: the garden ============ -->
+<section class="room bed" id="garden" data-sky="back" data-light="dawn" data-pose="down">
+  <div class="in">
+    <div class="words">
+      <h2>كل جلسة بتزرع طماطمة.</h2>
+      <label class="goal" for="goal">هدفك كام جلسة في اليوم؟ <output id="goalN" for="goal">4</output></label>
+      <input type="range" id="goal" min="1" max="10" step="1" value="4">
+    </div>
+    <div class="stage">
+      <div class="who"><p class="say" role="status">اليوم اللي تحقق فيه هدفك، بيطلّع لك واحدة دهبية.</p><i class="spot"></i></div>
+      <div class="board"><i class="post"></i><i class="post"></i><p class="sign" id="sum" role="status"><b>بعد أسبوع: 28 طماطمة</b><span>يعني 11 ساعة و40 دقيقة مذاكرة</span></p></div>
+    </div>
+  </div>
+  <canvas id="plants" role="img" aria-label="حديقة فيها 7 نباتات، نبتة لكل يوم"></canvas>
+</section>
+
+<!-- ============ under the garden: questions ============ -->
+<section class="room soil" id="ask">
+  <canvas class="view" aria-hidden="true"></canvas>
+  <div class="in">
+    <h2>قبل ما تنزّلها</h2>
+    <div class="qs">
+      <details><summary>كروم كاتب إنها هتقرا سجل التصفح. ليه؟</summary><p>عشان أعرف إن الصفحة اللي اتفتحت دي إنستجرام وأقفلها. السجل مابيخرجش من جهازك، ومفيش حد بيشوفه. والكود كله <a href="https://github.com/qbebo/pixel-pomodoro">على GitHub</a> لو عايز تتأكد.</p></details>
+      <details><summary>شغالة على الموبايل؟</summary><p>لأ، على متصفح اللابتوب أو الكمبيوتر بس: Chrome و Brave و Edge. الموبايل خلّيه بعيد عنك وإنت بتذاكر.</p></details>
+      <details><summary>مجانية بجد؟</summary><p>أيوه. مفيش اشتراك، ولا إعلانات، ولا حساب تعمله.</p></details>
+      <details><summary>بذاكر من يوتيوب. هيتقفل؟</summary><p>لأ. يوتيوب بيفضل مفتوح، والـ Shorts بس هي اللي بتتقفل. ولو عايز تقفله كله، ضيفه من الإعدادات.</p></details>
+      <details><summary>كل المواقع بترجع في البريك؟</summary><p>كلها إلا الفيديوهات القصيرة: Reels و Shorts وتيك توك بيفضلوا مقفولين، عشان البريك مايطوّلش. وتقدر تفتحهم من الإعدادات.</p></details>
+      <details><summary>لو حبيت أوقف في نص الجلسة؟</summary><p>تقدر. بتستنى 15 ثانية الأول، ولو لسه عايز تمشي، امشي. ولو عايزها أصعب، شغّل الوضع الصارم ومفيش خروج غير لما الجلسة تخلص.</p></details>
+      <details><summary>ينفع أغيّر الـ25 دقيقة؟</summary><p>أيوه، من دقيقة لحد 3 ساعات، والبريك كمان. وتقدر تزوّد أو تشيل أي موقع من القايمة.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ midday again: your turn ============ -->
+<section class="room end" id="get" data-sky="day" data-pose="cheer">
+  <canvas class="view" aria-hidden="true"></canvas>
+  <div class="in">
+    <div class="words">
+      <h2>أنا استويت. <br>دورك.</h2>
+      <div class="laptop" id="get2">
+        <a class="go" data-get href="https://chromewebstore.google.com/detail/pixel-pomodoro/clldjmaekbgmgocdkjfjlldlmcakggkf?utm_source=site">أضفها لكروم مجانًا</a>
+        <ol class="steps"><li><span>دوس الزرار الأزرق «الإضافة إلى Chrome» ووافق.</span></li><li><span>دوس على <svg class="ic"><use href="#i-puzzle"/></svg> جنب شريط العنوان وثبّت الطماطمة.</span></li><li><span>افتحها ودوس ابدأ.</span></li></ol>
+      </div>
+      <div class="phone" id="get3">
+        <p class="lead">ابعتها دلوقتي، وهتلاقيها مستنياك أول ما تفتح اللابتوب.</p>
+        <div class="ways" id="ways">
+          <a class="go" data-way="store" href="https://chromewebstore.google.com/detail/pixel-pomodoro/clldjmaekbgmgocdkjfjlldlmcakggkf?utm_source=phone"><svg class="ic"><use href="#i-laptop"/></svg>نزّلها على اللابتوب من هنا</a>
+          <p class="how">في المتجر، دوس «إضافة إلى سطح المكتب». لازم كروم على اللابتوب يكون بنفس حساب جوجل.</p>
+          <a class="plain" data-way="whatsapp" href="https://wa.me/?text=%D9%86%D8%B2%D9%91%D9%84%20%D8%A8%D9%8A%D9%83%D8%B3%D9%84%20%D8%A8%D9%88%D9%85%D9%88%D8%AF%D9%88%D8%B1%D9%88%20%D8%B9%D9%84%D9%89%20%D8%A7%D9%84%D9%84%D8%A7%D8%A8%D8%AA%D9%88%D8%A8%20%F0%9F%8D%85%0Ahttps%3A//chromewebstore.google.com/detail/pixel-pomodoro/clldjmaekbgmgocdkjfjlldlmcakggkf%3Futm_source%3Dphone"><svg class="ic"><use href="#i-chat"/></svg>ابعت اللينك لنفسي على واتساب</a>
+          <button class="plain" data-way="share"><svg class="ic"><use href="#i-share"/></svg><span>مشاركة</span></button>
+          <button class="plain" data-way="copy"><svg class="ic"><use href="#i-copy"/></svg><span>انسخ اللينك</span></button>
+          <p class="done" role="status"></p>
+          <p class="type">اللابتوب قدامك؟ اكتب فيه العنوان ده: <b>qbebo.github.io/pixel-pomodoro</b></p>
+        </div>
+      </div>
+      <div class="other">
+        <p class="lead">المتصفح ده مابيشغّلش إضافات كروم. افتح اللينك في Chrome أو Brave أو Edge.</p>
+        <button class="go" data-way="copy"><svg class="ic"><use href="#i-copy"/></svg>انسخ اللينك</button>
+        <p class="done" role="status"></p>
+      </div>
+    </div>
+    <div class="stage"><p class="say" role="status">يلا، مستنياك هناك!</p><i class="spot"></i><canvas id="basket" aria-hidden="true"></canvas></div>
+  </div>
+  <div class="sill" aria-hidden="true"></div>
+  <footer><a href="privacy.html#arabic">الخصوصية</a><a href="https://github.com/qbebo/pixel-pomodoro">الكود على GitHub</a><a href="https://chromewebstore.google.com/detail/pixel-pomodoro/clldjmaekbgmgocdkjfjlldlmcakggkf">متجر كروم</a></footer>
+</section>
+
+<div id="tom" aria-hidden="true"><canvas></canvas><button tabindex="-1"></button></div>
+</main>
+
+<!-- The small timer the extension can keep in the corner of any site. Here it counts the page. -->
+<div class="dock" id="dock" inert><canvas id="clock" aria-hidden="true"></canvas><a class="go" data-get href="https://chromewebstore.google.com/detail/pixel-pomodoro/clldjmaekbgmgocdkjfjlldlmcakggkf?utm_source=site"><span class="laptop">أضفها لكروم</span><span class="phone">ابعتها للابتوب</span><span class="other">انسخ اللينك</span></a></div>
+
+<dialog id="send" aria-labelledby="sendT"><form method="dialog"><button class="x" aria-label="إغلاق">×</button></form><h2 id="sendT">ابعتها للابتوب بتاعك</h2></dialog>
+</body>
+</html>

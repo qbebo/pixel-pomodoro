@@ -12,6 +12,7 @@ node tests/run.mjs core               # only the files whose name starts with "c
 node tests/live.mjs "<browser path>"  # blocking on the real sites, in Brave, Edge or Chrome with an empty profile
 python tools/build_zip.py             # store zip: dist/Pixel-Pomodoro-<version>.zip
 node tools/store_images.mjs           # store pictures again, both languages (store/images); a part of a name makes only those
+node tools/build_site.mjs             # home page (docs/): copies the drawing code from src/ and makes its two pictures again
 ```
 
 - The tests need Playwright (resolvable with `require('playwright')`, it is not in the repo) and `openssl`. `core.test.mjs` tests pure functions and takes under a second. The other files load the real extension in Chromium through `tests/lib.mjs`, with every website answered by a local server. There is no filter for one check inside a file.
@@ -39,6 +40,8 @@ The patterns in `PARTS` (Shorts, Reels) and `allowRegex()` run in both the brows
 **`overlay.js` stands alone.** It is a content script, so it cannot import modules: it has its own copies of the texts, defaults and clock format. Change them together with `src/core.js` and `src/i18n.js`. It is registered at run time, only after the user turns it on and grants the optional host permission.
 
 **Pictures and sounds are code.** Every screen looks out of the same pixel window, painted in `src/scene.js`: the real time of day for focus (`dayTime()`; the tomato ripens with the session), the harvest once when a session ends (`doneAt`), evening or night for breaks (the sun follows the breath, the tea fills), sunrise for coming back. On breaks the tomato acts out one of `ACTS` (`src/core.js`): each needs an entry in `PLAY` (`src/scene.js`) and `say_`/`do_` texts, short enough for one line of the popup. `src/sprites.js` holds the sprites, `src/garden-art.js` the garden and the badges, `src/icon.js` the toolbar icon, `src/notes.js` the notification pictures (drawn in the service worker, so scene code it uses must not need `document`). `fit()` in `v-timer.js` and `v-back.js` gives the window whatever room is left, so those screens never scroll; the chimes are synthesized in `offscreen.js`.
+
+**The home page is `docs/index.html` with `docs/site/`**, in Egyptian Arabic. GitHub Pages serves `docs/` from `main` at https://qbebo.github.io/pixel-pomodoro/, so a merge to `main` publishes it, and `docs/privacy.html` has to keep its address. `html[data-on]` is `laptop`, `phone` or `other`: a phone can't run the extension, so there every button offers ways to send it to the laptop. `page.js` moves the tomato from window to window with the scroll and runs the demos, `tomato.js` draws it in 3D with plain WebGL2 (the page also works without it), and `art/` holds copies of `src/scene.js`, `src/sprites.js` and `src/garden-art.js`. `core.test.mjs` fails when a copy is old. What the page says about the extension has to stay true when the extension changes.
 
 ## Things to keep in mind
 
