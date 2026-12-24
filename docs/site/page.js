@@ -303,8 +303,14 @@ other.observe($('#get1')); other.observe($('#get'));
 
 /* ---------- touching it ---------- */
 
-const TICKLE = ['هههه! بس بقى.', 'إيدك عن الطماطم.', 'روح ذاكر!', 'لسه ماستويتش.', 'قلت لك انزل لتحت.'];
-$('button', tom).onclick = () => { if (!T3 || fly) return; const r = rooms[here]; T3.act(poke % 2 ? 'sly' : 'cheer'); hop(r.id, 0.4); say(r.id, story >= 1 ? 'استويت خلاص. يلا بينا!' : TICKLE[poke % TICKLE.length]); poke++; setTimeout(() => { if (rooms[here] === r && !fly) T3.act(...r.now); }, 1400); };
+// The first bubble asks for a tap. The answers send people down the page.
+const TICKLE = ['هههه! انزل لتحت، وأنا هستوي.', 'إيدك عن الطماطم.', 'روح ذاكر!', 'لسه ماستويتش.', 'قلت لك انزل لتحت.'], first = $('#top .say');
+first.textContent = 'دوس عليّا!'; first.classList.add('tap');
+const tapped = () => {
+  first.classList.remove('tap'); if (!T3) { say('top', TICKLE[poke++ % TICKLE.length]); return; }
+  if (fly) return; const r = rooms[here]; T3.act(poke % 2 ? 'sly' : 'cheer'); hop(r.id, 0.4); say(r.id, story >= 1 ? 'استويت خلاص. يلا بينا!' : TICKLE[poke % TICKLE.length]); poke++; setTimeout(() => { if (rooms[here] === r && !fly) T3.act(...r.now); }, 1400);
+};
+$('button', tom).onclick = first.onclick = $('#top .spot').onclick = tapped;
 addEventListener('pointermove', e => { if (!T3 || !at || e.pointerType === 'touch') return; const b = house.getBoundingClientRect(); T3.eyes(clamp((e.clientX - b.left - at.x) / 380, -1, 1), clamp((at.y + b.top - at.w * 0.36 - e.clientY) / 300, -1, 1)); }, { passive: true });
 addEventListener('pointerdown', e => { if (!T3 || !at) return; const b = house.getBoundingClientRect(); T3.eyes(clamp((e.clientX - b.left - at.x) / 160, -1, 1), clamp((at.y + b.top - at.w * 0.36 - e.clientY) / 160, -1, 1)); }, { passive: true });
 
